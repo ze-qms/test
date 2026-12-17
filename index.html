@@ -636,6 +636,23 @@ select.apple-input {
 .company-link:focus-visible { outline:2px solid #a4000e; outline-offset:2px; border-radius:4px; }
 @media (max-width: 768px) { .apple-table .company-link { min-height:36px; } }
 
+/* v19.55.0: 하위 메뉴 위치 (상단/왼쪽) */
+.subnav-side { display:flex; align-items:center; gap:12px; margin:12px 0 24px; }
+.subnav-side > div { flex:1; min-width:0; }
+.subnav-main { min-width:0; }
+.subnav-toggle { flex-shrink:0; background:none; border:1px solid #C0CED1; border-radius:8px; padding:6px 10px; font-size:12px; color:#565A5B; cursor:pointer; white-space:nowrap; }
+.subnav-toggle:hover { border-color:#6E7273; color:#303A3C; }
+.subnav-toggle:focus-visible, .sub-tab:focus-visible { outline:2px solid #a4000e; outline-offset:2px; }
+@media (max-width: 768px) { .subnav-toggle { display:none; } }
+@media (min-width: 769px) {
+  [data-subnav="left"] .subnav-wrap { display:grid; grid-template-columns:164px minmax(0, 1fr); gap:24px; align-items:start; margin-top:20px; }
+  [data-subnav="left"] .subnav-side { position:sticky; top:112px; flex-direction:column; align-items:stretch; gap:14px; margin:0; }
+  [data-subnav="left"] .subnav-side > div { flex:none; flex-direction:column; gap:4px; overflow:visible; }
+  [data-subnav="left"] .sub-tab { width:100%; text-align:left; border-radius:10px; padding:10px 14px; font-size:14px; }
+  [data-subnav="left"] .sub-tab-inactive { background:none; color:#565A5B; }
+  [data-subnav="left"] .sub-tab-inactive:hover { background:rgba(158,162,161,0.16); color:#303A3C; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1689,7 +1706,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.54.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.55.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1870,7 +1887,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.54.0',
+  version: '19.55.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -3723,6 +3740,7 @@ async function initFirebase() {
         }
         if (userData) {
           currentUser = { uid: user.uid, empNo: emailToEmpNo(user.email), name: userData.name, role: userData.role, scope: userData.scope || 'all' };
+          applySubnavPos(userData.uiPrefs && userData.uiPrefs.subnav); // v19.55.0: 내가 고른 하위 메뉴 위치
           window._myAuditorProfile = undefined; // v17.2.0: 캐시 초기화
           // v19.11.12: auth 성공 후 listener 등록 (이전엔 init 시점에 등록되어 auth=null로 cancel됨)
           if (!_listenersAttached) {
@@ -9164,6 +9182,47 @@ function toggleSection(sectionId) {
     try { if (typeof refreshBackupList === 'function') refreshBackupList(); }
     catch(e) { console.warn('refreshBackupList in toggle failed:', e); }
   }
+}
+
+// ── v19.55.0: 하위 메뉴 위치 (top = 상단 가로, left = 왼쪽 세로) ─────────────
+// 선택은 users/{uid}/uiPrefs/subnav에 저장해 다른 기기에서도 유지. 768px 이하에서는 항상 상단(CSS에서 처리).
+let subnavPos = 'top';
+// 메뉴 막대와 그 아래 내용을 한 묶음으로 감싼다 (최초 1회). 기존 id·핸들러는 그대로 유지
+function initSubnav() {
+  ['statsSubTabBar', 'analysisSubTabBar', 'qiSubTabBar'].forEach(id => {
+    const bar = document.getElementById(id);
+    if (!bar || bar.closest('.subnav-wrap')) return;
+    const tab = bar.closest('.tab-content');
+    let host = bar; // 탭의 직계 자식 중 메뉴를 품은 요소 — 이 뒤의 형제가 전부 내용
+    while (host.parentElement !== tab) host = host.parentElement;
+    const contents = [];
+    for (let n = host.nextElementSibling; n; n = n.nextElementSibling) contents.push(n);
+    const wrap = document.createElement('div'); wrap.className = 'subnav-wrap';
+    const side = document.createElement('div'); side.className = 'subnav-side';
+    const main = document.createElement('div'); main.className = 'subnav-main';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'subnav-toggle';
+    btn.addEventListener('click', () => setSubnavPos(subnavPos === 'left' ? 'top' : 'left'));
+    host.after(wrap);
+    if (host !== bar) host.style.marginBottom = '0';
+    bar.classList.remove('mt-3', 'mb-5');
+    side.append(bar, btn); main.append(...contents); wrap.append(side, main);
+  });
+  applySubnavPos(subnavPos);
+}
+function applySubnavPos(pos) {
+  subnavPos = pos === 'left' ? 'left' : 'top';
+  document.documentElement.dataset.subnav = subnavPos;
+  document.querySelectorAll('.subnav-toggle').forEach(b => {
+    b.textContent = subnavPos === 'left' ? '메뉴를 위로 이동' : '메뉴를 왼쪽으로 이동';
+    b.title = '하위 메뉴 위치를 바꿉니다. 선택은 내 계정에 저장됩니다.';
+  });
+}
+async function setSubnavPos(pos) {
+  applySubnavPos(pos);
+  if (!currentUser || !firebaseDb) return;
+  try { await dbRef('users/' + currentUser.uid + '/uiPrefs/subnav').set(subnavPos); }
+  catch (e) { console.warn('subnav save failed:', e && e.code || e); showToast('메뉴 위치를 계정에 저장하지 못했습니다. 이번 접속에만 적용됩니다.', 'warning'); }
 }
 
 function switchStatsSubTab(tab) {
@@ -15148,6 +15207,7 @@ function renderViewRecentStations() {
 function init() {
   // 환경 배지 표시
   applyEnvBadge();
+  initSubnav(); // v19.55.0: 하위 메뉴 위치
   // Combobox 적용 (정적 select)
   makeSearchable(document.getElementById('inputTarget'), { placeholder: '심사 대상 검색...' });
   makeSearchable(document.getElementById('viewTarget'), { placeholder: '심사 대상 검색...' });
