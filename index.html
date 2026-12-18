@@ -637,10 +637,9 @@ select.apple-input {
 @media (max-width: 768px) { .apple-table .company-link { min-height:36px; } }
 
 /* v19.55.0: 하위 메뉴 위치 (상단/왼쪽) */
-/* v19.56.0: 왼쪽 하위 메뉴 (#sideRail) — 상단 선택·모바일에서는 숨김 */
-#sideRail { display:none; }
-.rail-group + .rail-group { margin-top:24px; }
-.rail-title { font-size:12px; font-weight:600; letter-spacing:0.5px; color:#6E7273; padding:0 14px; margin-bottom:8px; }
+.subnav-side { display:flex; align-items:center; gap:12px; margin:12px 0 24px; }
+.subnav-side > div { flex:1; min-width:0; }
+.subnav-main { min-width:0; }
 .sub-tab:focus-visible { outline:2px solid #a4000e; outline-offset:2px; }
 .ui-choice { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 18px; border:1px solid #C0CED1; border-radius:10px; font-size:14px; font-weight:500; color:#303A3C; cursor:pointer; }
 .ui-choice input { accent-color:#D20015; width:16px; height:16px; margin:0; }
@@ -648,65 +647,13 @@ select.apple-input {
 .ui-choice:has(input:focus-visible) { outline:2px solid #a4000e; outline-offset:2px; }
 #tab6.my-ui-only > *:not(.my-ui-settings):not(.mgmt-head) { display:none !important; }
 @media (min-width: 769px) {
-  /* v19.56.0: 화면 폭 '넓게' — 헤더·탭·본문의 1,280px 제한 해제 (본문 최대 2,400px). 1,280px 이하 화면은 변화 없음 */
-  html:not([data-width="normal"]) header > .max-w-7xl { max-width:2448px; }
-  html:not([data-width="normal"]) nav.desktop-tabs > .max-w-7xl,
-  html:not([data-width="normal"]) main.max-w-7xl { max-width:2432px; }
-  /* 입력·읽기 위주 화면(점검표 작성·메모·관리)은 1,600px까지만 */
-  html:not([data-width="normal"]) :is(#tab1, #tab6, #tab7) { max-width:1600px; margin-left:auto; margin-right:auto; }
-  html:not([data-width="normal"]) #inputBottomBar .max-w-7xl { max-width:1632px; }
-
-  /* v19.56.0: 왼쪽 하위 메뉴 — 통계·분석·품질지표 화면에서 본문 왼쪽 끝에 고정 */
-  html[data-subnav="left"] main:has(> #tab3:not(.hidden), > #tab4:not(.hidden), > #tab8:not(.hidden)) { display:grid; grid-template-columns:164px minmax(0, 1fr); column-gap:24px; align-items:start; }
-  html[data-subnav="left"] main:has(> #tab3:not(.hidden), > #tab4:not(.hidden), > #tab8:not(.hidden)) > .tab-content { grid-column:2; grid-row:1; min-width:0; }
-  html[data-subnav="left"] main:has(> #tab3:not(.hidden), > #tab4:not(.hidden), > #tab8:not(.hidden)) > #sideRail { display:block; grid-column:1; grid-row:1; position:sticky; top:112px; max-height:calc(100vh - 136px); overflow-y:auto; }
-  html[data-subnav="left"] main:has(> #tab8:not(.hidden)) #railInsight,
-  html[data-subnav="left"] main:not(:has(> #tab8:not(.hidden))) #railQi { display:none; }
-  #sideRail [id$="SubTabBar"] { display:flex; flex-direction:column; flex-wrap:nowrap; gap:4px; margin:0; overflow:visible; }
-  #sideRail .sub-tab { width:100%; text-align:left; border-radius:10px; padding:10px 14px; font-size:14px; }
-  #sideRail .sub-tab-inactive { background:none; color:#565A5B; }
-  #sideRail .sub-tab-inactive:hover { background:rgba(158,162,161,0.16); color:#303A3C; }
-  /* 통계·분석 중 지금 보고 있지 않은 쪽의 선택 표시는 끈다 */
-  main:has(> #tab4:not(.hidden)) #sideRail #statsSubTabBar .sub-tab-active,
-  main:has(> #tab3:not(.hidden)) #sideRail #analysisSubTabBar .sub-tab-active { background:none; color:#565A5B; }
-  main:has(> #tab4:not(.hidden)) #sideRail #statsSubTabBar .sub-tab-active:hover,
-  main:has(> #tab3:not(.hidden)) #sideRail #analysisSubTabBar .sub-tab-active:hover { background:rgba(158,162,161,0.16); color:#303A3C; }
-  /* 메뉴에 통계·분석이 함께 있으므로 전환 버튼은 숨김 */
-  html[data-subnav="left"] #insightSegment, html[data-subnav="left"] #insightSegment2 { display:none !important; }
-
-  /* v19.56.0: 상세 페이지 PDF 저장 중 — 본문 폭을 종전(1,248px)으로 고정 */
-  html[data-width="capture"] #tabStationDetail { width:1248px; }
+  [data-subnav="left"] .subnav-wrap { display:grid; grid-template-columns:164px minmax(0, 1fr); gap:24px; align-items:start; margin-top:20px; }
+  [data-subnav="left"] .subnav-side { position:sticky; top:112px; flex-direction:column; align-items:stretch; gap:14px; margin:0; }
+  [data-subnav="left"] .subnav-side > div { flex:none; flex-direction:column; gap:4px; overflow:visible; }
+  [data-subnav="left"] .sub-tab { width:100%; text-align:left; border-radius:10px; padding:10px 14px; font-size:14px; }
+  [data-subnav="left"] .sub-tab-inactive { background:none; color:#565A5B; }
+  [data-subnav="left"] .sub-tab-inactive:hover { background:rgba(158,162,161,0.16); color:#303A3C; }
 }
-/* v19.56.0: 넓은 화면 두 칸 배치 — 본문 영역이 1,500px 이상일 때만. 칸은 화면별로 지정(.w2 > .w2c) */
-.w2c { min-width:0; }
-@media (min-width: 1548px) {
-  /* 넓은 화면에서는 왼쪽 메뉴도 조금 넓게 (200px + 간격 32px) */
-  html[data-subnav="left"]:not([data-width="normal"]) main:has(> #tab3:not(.hidden), > #tab4:not(.hidden), > #tab8:not(.hidden)) { grid-template-columns:200px minmax(0, 1fr); column-gap:32px; }
-  html[data-width="wide"] .w2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:24px; align-items:start; }
-  /* 홈: 왼쪽 빠른 실행·현황 요약 / 오른쪽 최근 완료·예정 심사 */
-  html[data-width="wide"] #tab0:not(.hidden) { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:auto auto auto auto 1fr; column-gap:24px; align-items:start; }
-  html[data-width="wide"] #tab0 > * { grid-column:1 / -1; min-width:0; }
-  html[data-width="wide"] #tab0 > :nth-child(3) { grid-column:1; grid-row:3; }
-  html[data-width="wide"] #tab0 > #homeSummary { grid-column:1; grid-row:4; }
-  html[data-width="wide"] #tab0 > :nth-child(5) { grid-column:2; grid-row:3 / span 3; }
-  /* 지점·실/본부·외주 상세: 왼쪽 그래프 / 오른쪽 표. DOM은 그대로라 PDF 저장 단위가 바뀌지 않는다 */
-  html[data-width="wide"] #tabStationDetail:not(.hidden) { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:auto auto auto auto auto 1fr; column-gap:24px; align-items:start; }
-  html[data-width="wide"] #tabStationDetail > * { grid-column:1 / -1; min-width:0; }
-  html[data-width="wide"] #tabStationDetail > #sdChartGrid { grid-column:1; grid-row:4 / span 3; }
-  html[data-width="wide"] #tabStationDetail > #sdVocSection { grid-column:2; grid-row:4; }
-  html[data-width="wide"] #tabStationDetail > #sdVocSection + .apple-card { grid-column:2; grid-row:5; }
-}
-/* 왼쪽 메뉴를 쓰면 본문이 232px 좁아지므로 그만큼 늦게 두 칸으로 바꾼다 */
-@media (min-width: 1548px) and (max-width: 1779px) {
-  html[data-width="wide"][data-subnav="left"] :is(#tab3, #tab4, #tab8) .w2 { display:block; }
-}
-/* 분석 화면 카드 격자: 본문 1,700px 이상 4칸, 2,200px 이상 5칸 (왼쪽 메뉴 사용 시 232px 늦게) */
-@media (min-width: 1748px) { html[data-width="wide"] #tab4 .grid.lg\:grid-cols-3 { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 2248px) { html[data-width="wide"] #tab4 .grid.lg\:grid-cols-3 { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
-@media (min-width: 1748px) and (max-width: 1979px) { html[data-width="wide"][data-subnav="left"] #tab4 .grid.lg\:grid-cols-3 { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 2248px) and (max-width: 2479px) { html[data-width="wide"][data-subnav="left"] #tab4 .grid.lg\:grid-cols-3 { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
-/* 높이가 폭에 비례하는 차트(외주협력업체 분석)는 넓은 화면에서 지나치게 커지지 않게 한다 */
-html[data-width="wide"] #outCompanyChart, html[data-width="wide"] #outCategoryChart { max-height:520px; }
 
 /* Analysis Modal */
 .analysis-modal-overlay {
@@ -1344,7 +1291,6 @@ html[data-width="wide"] #outCompanyChart, html[data-width="wide"] #outCategoryCh
     <div id="periodReportStatsContent" class="hidden"></div>
     <div id="branchStatsContent" class="hidden">
     <div id="summaryCards" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"></div>
-    <div class="w2"><div class="w2c"><!-- v19.56.0: 넓은 화면 두 칸 -->
     <div class="apple-card p-6 mb-6">
       <h3 style="font-size:17px;font-weight:600;letter-spacing:-0.28px;color:#303A3C;margin-bottom:16px;">3개년 비교</h3>
       <div id="threeYearComparison"></div>
@@ -1357,7 +1303,6 @@ html[data-width="wide"] #outCompanyChart, html[data-width="wide"] #outCategoryCh
       <h3 style="font-size:17px;font-weight:600;letter-spacing:-0.28px;color:#303A3C;margin-bottom:16px;">지점 순위</h3>
       <div class="overflow-x-auto" id="rankingTable"></div>
     </div>
-    </div><div class="w2c">
     <div class="apple-card p-6 mb-6">
       <h3 style="font-size:17px;font-weight:600;letter-spacing:-0.28px;color:#303A3C;margin-bottom:4px;">취약 항목 분석</h3>
       <p style="font-size:13px;color:#9EA2A1;margin-bottom:16px;">대분류를 클릭하면 소분류 상세를 확인할 수 있습니다</p>
@@ -1368,7 +1313,6 @@ html[data-width="wide"] #outCompanyChart, html[data-width="wide"] #outCategoryCh
       <p style="font-size:13px;color:#9EA2A1;margin-bottom:16px;">반복적으로 낮은 점수를 보이는 지점과 항목을 분석합니다</p>
       <div id="stationWeakPatterns"></div>
     </div>
-    </div></div>
     </div><!-- end branchStatsContent -->
     <div id="companyStatsContent" class="hidden"></div>
     <div id="divisionStatsContent" class="hidden"></div>
@@ -1508,20 +1452,10 @@ html[data-width="wide"] #outCompanyChart, html[data-width="wide"] #outCategoryCh
       <div class="apple-card p-6 mb-5">
         <fieldset style="border:none;padding:0;margin:0;min-width:0;">
           <legend style="font-size:17px;font-weight:600;letter-spacing:-0.28px;color:#303A3C;padding:0;">하위 메뉴 위치</legend>
-          <p style="font-size:13px;color:#565A5B;margin:4px 0 14px;line-height:1.6;">통계·분석·품질지표 화면에 적용됩니다. 왼쪽을 고르면 통계와 분석 메뉴가 한곳에 함께 나옵니다. 내 계정에만 저장되며, 모바일에서는 항상 상단에 나옵니다.</p>
+          <p style="font-size:13px;color:#565A5B;margin:4px 0 14px;line-height:1.6;">통계·분석처럼 하위 메뉴가 있는 화면에 적용됩니다. 내 계정에만 저장되며, 모바일에서는 항상 상단에 나옵니다.</p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             <label class="ui-choice"><input type="radio" name="subnavPos" value="top" checked> 상단 가로</label>
             <label class="ui-choice"><input type="radio" name="subnavPos" value="left"> 왼쪽 세로</label>
-          </div>
-        </fieldset>
-      </div>
-      <div class="apple-card p-6 mb-5">
-        <fieldset style="border:none;padding:0;margin:0;min-width:0;">
-          <legend style="font-size:17px;font-weight:600;letter-spacing:-0.28px;color:#303A3C;padding:0;">화면 폭</legend>
-          <p style="font-size:13px;color:#565A5B;margin:4px 0 14px;line-height:1.6;">넓은 모니터에서 화면 전체를 쓸지 고릅니다. 내 계정에만 저장되며, 폭 1,280px 이하 화면과 모바일에서는 차이가 없습니다.</p>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;">
-            <label class="ui-choice"><input type="radio" name="uiWidth" value="wide" checked> 넓게</label>
-            <label class="ui-choice"><input type="radio" name="uiWidth" value="normal"> 기본 (1,280px)</label>
           </div>
         </fieldset>
       </div>
@@ -1789,7 +1723,7 @@ html[data-width="wide"] #outCompanyChart, html[data-width="wide"] #outCategoryCh
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.56.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.55.1</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1970,7 +1904,7 @@ html[data-width="wide"] #outCompanyChart, html[data-width="wide"] #outCategoryCh
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.56.0',
+  version: '19.55.1',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -3824,7 +3758,6 @@ async function initFirebase() {
         if (userData) {
           currentUser = { uid: user.uid, empNo: emailToEmpNo(user.email), name: userData.name, role: userData.role, scope: userData.scope || 'all' };
           applySubnavPos(userData.uiPrefs && userData.uiPrefs.subnav); // v19.55.0: 내가 고른 하위 메뉴 위치
-          applyUiWidth(userData.uiPrefs && userData.uiPrefs.width); // v19.56.0: 화면 폭 (미설정 = 넓게)
           window._myAuditorProfile = undefined; // v17.2.0: 캐시 초기화
           // v19.11.12: auth 성공 후 listener 등록 (이전엔 init 시점에 등록되어 auth=null로 cancel됨)
           if (!_listenersAttached) {
@@ -8240,13 +8173,11 @@ function renderOverviewStats() {
       }
     } catch (e) { console.warn('overview CAR list failed:', e); }
 
-    html += '<div class="w2"><div class="w2c">'; // v19.56.0: 넓은 화면 두 칸
     // 유형별 섹션 (기본 접힘)
     html += _ovSection('지점', 'ov_branch', [...completedStations], byName, year);
     if (_showDiv) html += _ovSection('실/본부', 'ov_division', [...completedDivisions], byName, year); // v19.31.0
     html += _ovSection('외주협력업체', 'ov_outsourcing', [...completedOutsourcing], byName, year);
 
-    html += '</div><div class="w2c">';
     // 통합 완료 리스트 (심사일 내림차순)
     let listRows = allNames.map(n => _ovRow(n, byName[n], year, true)).join('');
     if (!allNames.length) listRows = `<div style="color:#9EA2A1;font-size:14px;text-align:center;padding:24px;">${periodLbl}에 완료된 심사가 없습니다.</div>`;
@@ -8254,7 +8185,6 @@ function renderOverviewStats() {
       + `<h3 style="font-size:16px;font-weight:600;color:#303A3C;margin:0 0 4px;">전체 완료 심사</h3>`
       + `<p style="font-size:13px;color:#9EA2A1;margin:0 0 12px;">심사일 최신순 · 클릭하면 상세로 이동합니다</p>`
       + `<div>${listRows}</div></div>`;
-    html += '</div></div>';
 
     box.innerHTML = html;
   } catch (e) {
@@ -8538,7 +8468,6 @@ function renderPeriodReport() {
     html += kpiCard('CAR 발행', `${carItems.length}<span style="font-size:14px;color:#9EA2A1;font-weight:500;"> 건</span>`, _prDelta(carItems.length, prevCarCount, 0, '건', true), '#D20015');
     html += `</div>`;
 
-    html += '<div class="w2"><div class="w2c">'; // v19.56.0: 넓은 화면 두 칸
     // v19.35.0: 작년·올해 월별 추이 차트. v19.35.1: 4개 → 2개 통합(건수 막대+선 / 지표 이중축 선)
     // v19.36.0: 분기·월 모드에서도 표시 — 1월~선택 기간 끝 월까지만 (q2=1~6월 · q3=1~9월 · m7=1~7월)
     {
@@ -8589,7 +8518,6 @@ function renderPeriodReport() {
     }
     html += `</div>`;
 
-    html += '</div><div class="w2c">';
     // 위험 주제 분석: CAR 심각도(Class·Risk Level) + 부적합(U)·취약(저점수) 가중 → 위험한 주제 순
     const riskTopics = _periodRiskTopics(weak, carItems);
     const LVL = {
@@ -8632,7 +8560,6 @@ function renderPeriodReport() {
     }
     html += `</div>`;
 
-    html += '</div></div>';
     box.innerHTML = html;
 
     // v19.35.0: 월별 추이 차트 렌더 (DOM 삽입 후 — 0크기 방지 setTimeout 패턴) · v19.36.0: 전 기간 모드에서 렌더
@@ -9279,88 +9206,39 @@ function toggleSection(sectionId) {
 }
 
 // ── v19.55.0: 하위 메뉴 위치 (top = 상단 가로, left = 왼쪽 세로) ─────────────
-// 선택은 users/{uid}/uiPrefs/subnav에 저장해 다른 기기에서도 유지. 768px 이하에서는 항상 상단.
-// v19.56.0: 왼쪽을 고르면 메뉴 막대를 본문 왼쪽 끝의 고정 메뉴(#sideRail)로 옮긴다. 통계·분석은 한 메뉴에 함께 나온다.
-//   막대 자체를 옮기므로 기존 id·핸들러·전환 함수는 그대로다. 상단을 고르면 원래 자리(주석 노드)로 되돌린다.
+// 선택은 users/{uid}/uiPrefs/subnav에 저장해 다른 기기에서도 유지. 768px 이하에서는 항상 상단(CSS에서 처리).
 let subnavPos = 'top';
-let uiWidth = 'wide'; // v19.56.0: 화면 폭 (wide = 넓게, normal = 1,280px). users/{uid}/uiPrefs/width
-const _SUBNAV_BARS = ['statsSubTabBar', 'analysisSubTabBar', 'qiSubTabBar'];
-const _subnavHome = {};
+// 메뉴 막대와 그 아래 내용을 한 묶음으로 감싼다 (최초 1회). 기존 id·핸들러는 그대로 유지
 function initSubnav() {
-  const main = document.querySelector('main');
-  if (main && !document.getElementById('sideRail')) {
-    const rail = document.createElement('nav');
-    rail.id = 'sideRail';
-    rail.setAttribute('aria-label', '하위 메뉴');
-    rail.innerHTML = '<div id="railInsight"><div class="rail-group" data-bar="statsSubTabBar"><div class="rail-title">통계</div></div>'
-      + '<div class="rail-group" data-bar="analysisSubTabBar"><div class="rail-title">분석</div></div></div>'
-      + '<div id="railQi"><div class="rail-group" data-bar="qiSubTabBar"><div class="rail-title">품질지표</div></div></div>';
-    main.prepend(rail);
-    // 통계 화면에서 분석 메뉴(또는 그 반대)를 누르면 그 탭으로 먼저 옮긴 뒤 기존 전환 함수가 실행된다
-    rail.addEventListener('click', e => {
-      const btn = e.target.closest('.sub-tab');
-      if (!btn) return;
-      const want = btn.closest('#analysisSubTabBar') ? 4 : (btn.closest('#statsSubTabBar') ? 3 : null);
-      if (want !== null && activeTab !== want) switchTab(want);
-    }, true);
-    _SUBNAV_BARS.forEach(id => {
-      const bar = document.getElementById(id);
-      if (!bar) return;
-      const mark = document.createComment('subnav:' + id);
-      bar.before(mark);
-      _subnavHome[id] = mark;
-    });
-    // 창 크기가 769px 경계를 넘나들면 메뉴 자리를 다시 맞춘다 (layoutSubnav는 여러 번 불려도 결과가 같다)
-    if (window.matchMedia) window.matchMedia('(min-width: 769px)').addEventListener('change', layoutSubnav);
-    window.addEventListener('resize', layoutSubnav);
-  }
-  document.querySelectorAll('input[name="subnavPos"]').forEach(r => r.addEventListener('change', () => setSubnavPos(r.value)));
-  document.querySelectorAll('input[name="uiWidth"]').forEach(r => r.addEventListener('change', () => setUiWidth(r.value)));
-  applySubnavPos(subnavPos);
-  applyUiWidth(uiWidth);
-}
-function layoutSubnav() {
-  // 왼쪽 메뉴는 CSS :has()로 보이므로, 지원하지 않는 구형 브라우저에서는 상단 배치로 둔다 (메뉴가 사라지지 않게)
-  const hasOk = !!(window.CSS && CSS.supports && CSS.supports('selector(:has(*))'));
-  const left = subnavPos === 'left' && _isDeskViewport() && hasOk;
-  _SUBNAV_BARS.forEach(id => {
-    const bar = document.getElementById(id), mark = _subnavHome[id];
-    if (!bar || !mark) return;
-    const group = document.querySelector('#sideRail .rail-group[data-bar="' + id + '"]');
-    if (left && group) { if (bar.parentElement !== group) group.append(bar); }
-    else if (mark.nextSibling !== bar) mark.after(bar);
+  ['statsSubTabBar', 'analysisSubTabBar', 'qiSubTabBar'].forEach(id => {
+    const bar = document.getElementById(id);
+    if (!bar || bar.closest('.subnav-wrap')) return;
+    const tab = bar.closest('.tab-content');
+    let host = bar; // 탭의 직계 자식 중 메뉴를 품은 요소 — 이 뒤의 형제가 전부 내용
+    while (host.parentElement !== tab) host = host.parentElement;
+    const contents = [];
+    for (let n = host.nextElementSibling; n; n = n.nextElementSibling) contents.push(n);
+    const wrap = document.createElement('div'); wrap.className = 'subnav-wrap';
+    const side = document.createElement('div'); side.className = 'subnav-side';
+    const main = document.createElement('div'); main.className = 'subnav-main';
+    host.after(wrap);
+    if (host !== bar) host.style.marginBottom = '0';
+    bar.classList.remove('mt-3', 'mb-5');
+    side.append(bar); main.append(...contents); wrap.append(side, main);
   });
-  document.documentElement.dataset.subnav = left ? 'left' : 'top';
+  document.querySelectorAll('input[name="subnavPos"]').forEach(r => r.addEventListener('change', () => setSubnavPos(r.value)));
+  applySubnavPos(subnavPos);
 }
 function applySubnavPos(pos) {
   subnavPos = pos === 'left' ? 'left' : 'top';
+  document.documentElement.dataset.subnav = subnavPos;
   document.querySelectorAll('input[name="subnavPos"]').forEach(r => { r.checked = r.value === subnavPos; });
-  layoutSubnav();
-}
-// 넓게일 때만 막대 최대 굵기를 지정한다 (폭이 넓어지면 막대가 지나치게 굵어짐). 기본 폭·PDF 저장 중에는 종전 그대로
-function _setChartBarCap(on) {
-  if (typeof Chart === 'undefined' || !Chart.defaults || !Chart.defaults.datasets) return;
-  const bar = Chart.defaults.datasets.bar = Chart.defaults.datasets.bar || {};
-  if (on) bar.maxBarThickness = 96; else delete bar.maxBarThickness;
-}
-function applyUiWidth(w) {
-  uiWidth = w === 'normal' ? 'normal' : 'wide';
-  document.documentElement.dataset.width = uiWidth;
-  _setChartBarCap(uiWidth === 'wide');
-  document.querySelectorAll('input[name="uiWidth"]').forEach(r => { r.checked = r.value === uiWidth; });
-}
-async function _saveUiPref(key, val, okMsg) {
-  if (!currentUser || !firebaseDb) return;
-  try { await dbRef('users/' + currentUser.uid + '/uiPrefs/' + key).set(val); showToast(okMsg, 'success'); }
-  catch (e) { console.warn('uiPrefs save failed:', key, e && e.code || e); showToast('설정을 계정에 저장하지 못했습니다. 이번 접속에만 적용됩니다.', 'warning'); }
 }
 async function setSubnavPos(pos) {
   applySubnavPos(pos);
-  await _saveUiPref('subnav', subnavPos, '하위 메뉴 위치를 저장했습니다.');
-}
-async function setUiWidth(w) {
-  applyUiWidth(w);
-  await _saveUiPref('width', uiWidth, '화면 폭을 저장했습니다.');
+  if (!currentUser || !firebaseDb) return;
+  try { await dbRef('users/' + currentUser.uid + '/uiPrefs/subnav').set(subnavPos); showToast('하위 메뉴 위치를 저장했습니다.', 'success'); }
+  catch (e) { console.warn('subnav save failed:', e && e.code || e); showToast('메뉴 위치를 계정에 저장하지 못했습니다. 이번 접속에만 적용됩니다.', 'warning'); }
 }
 
 function switchStatsSubTab(tab) {
@@ -9633,7 +9511,6 @@ function renderCompanyStats() {
   if (_companySel) { _renderCompanyDetail(box, year, _companySel, cur, prev); return; }
 
   let html = `<div style="font-size:13px;color:#6E7273;margin-bottom:16px;">${statsPeriodLabel()} · 작성 완료된 지점 심사의 여객·램프 점검표 기준 · 조업사명을 누르면 상세를 볼 수 있습니다</div>`;
-  html += '<div class="w2">'; // v19.56.0: 넓은 화면 두 칸 (카드 하나가 한 칸)
   TYPES_WITH_COMPANY.forEach(type => {
     const rows = cur.filter(x => x.type === type);
     const groups = {};
@@ -9657,7 +9534,6 @@ function renderCompanyStats() {
     });
     html += `</tbody></table></div></div>`;
   });
-  html += '</div>';
   // 현재 담당 지점은 있으나 이 기간에 심사가 없는 조업사
   const seen = new Set(cur.map(x => x.company)), idle = {};
   Object.entries(REGIONS).filter(([r]) => r !== '협력사(본사)').forEach(([, v]) => v.stations.filter(s => !isTransportSolo(s)).forEach(st => TYPES_WITH_COMPANY.forEach(t => {
@@ -9733,7 +9609,6 @@ function _renderCompanyDetail(box, year, name, cur, prev) {
     });
     html += `</tbody></table></div></div>`;
     if (!rows.length) { html += `</section>`; return; }
-    html += '<div class="w2"><div class="w2c">'; // v19.56.0: 넓은 화면 두 칸
 
     // 취약 항목
     const weakRow = w => `<div style="padding:12px 0;border-top:1px solid rgba(192,206,209,0.35);">`
@@ -9749,7 +9624,6 @@ function _renderCompanyDetail(box, year, name, cur, prev) {
     }
     html += `</div>`;
 
-    html += '</div><div class="w2c">';
     // 영역(카테고리)별 점수
     html += `<div class="apple-card p-6 mb-4"><h5 style="font-size:15px;font-weight:600;color:#303A3C;margin-bottom:12px;">영역별 점수</h5><div class="overflow-x-auto"><table class="apple-table compact-mobile"><thead><tr><th style="text-align:left;">영역</th>${rows.map(x => `<th style="text-align:center;white-space:nowrap;">${_esc(_cmpStation(x.station))}</th>`).join('')}${rows.length > 1 ? '<th style="text-align:center;">평균</th>' : ''}</tr></thead><tbody>`;
     Object.keys(getChecklist(type)).forEach(cat => {
@@ -9763,7 +9637,7 @@ function _renderCompanyDetail(box, year, name, cur, prev) {
     const stSet = new Set(rows.map(x => x.station));
     const cars = _carSortItems(collectCarItems(year).filter(it => stSet.has(it.station) && String(it.category || '').includes(COMPANY_ROLE[type].car)));
     html += `<div class="apple-card p-6 mb-4"><h5 style="font-size:15px;font-weight:600;color:#303A3C;">개선조치요구서 (CAR) ${cars.length}건</h5><p style="font-size:12px;color:#6E7273;margin:4px 0 8px;">심사 지점에서 '${role} 협력업체 관리' 영역으로 발행된 건입니다.</p>`
-      + cars.map(it => { const c = carClassMeta(it.cls); return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0;border-top:1px solid rgba(192,206,209,0.35);font-size:13px;"><span class="badge-pill" style="background:${c.bg};color:${c.color};">${c.label}</span>${riskBadgeHtml(it.risk)}${stationLink(year, it.station, _esc(_cmpStation(it.station)))}<span style="color:#303A3C;flex:1;min-width:140px;">${_esc(it.title || '(제목 없음)')}</span></div>`; }).join('') + `</div></div></div></section>`;
+      + cars.map(it => { const c = carClassMeta(it.cls); return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0;border-top:1px solid rgba(192,206,209,0.35);font-size:13px;"><span class="badge-pill" style="background:${c.bg};color:${c.color};">${c.label}</span>${riskBadgeHtml(it.risk)}${stationLink(year, it.station, _esc(_cmpStation(it.station)))}<span style="color:#303A3C;flex:1;min-width:140px;">${_esc(it.title || '(제목 없음)')}</span></div>`; }).join('') + `</div></section>`;
   });
   box.innerHTML = html;
   TYPES_WITH_COMPANY.forEach(type => _companyChart(type, year, cur, mine, prev));
@@ -11351,7 +11225,6 @@ function renderOutsourcingAnalysis() {
     });
   });
 
-  html += '<div class="w2">'; // v19.56.0: 넓은 화면 두 칸 (카드 하나가 한 칸)
   html += `<div class="apple-card mb-4" style="padding:20px;">`;
   html += `<div style="font-size:15px;font-weight:600;color:#303A3C;margin-bottom:12px;">업체별 적합률 비교</div>`;
   html += `<canvas id="outCompanyChart"></canvas>`;
@@ -11379,7 +11252,6 @@ function renderOutsourcingAnalysis() {
   html += `<canvas id="outCategoryChart"></canvas>`;
   html += `</div>`;
 
-  html += '</div>';
   // 3. Non-compliant pattern analysis
   const uPatterns = {};
   yearData.forEach(d => {
@@ -15774,21 +15646,6 @@ function _sdToast(msg, ok = true) {
 }
 
 // PDF 다운로드 — html2canvas + jsPDF
-// v19.56.0: 상세 페이지 PDF는 화면을 그대로 찍어 A4에 맞춘다. 넓은 화면에서 그대로 찍으면 글자가 절반 크기로 줄어들므로
-// 저장하는 동안만 본문 폭을 종전(1,248px)으로 고정한다. 반환값은 원래대로 되돌리는 함수.
-async function _sdBeginCapture(root) {
-  if (root.offsetWidth <= 1248) return () => {};
-  const resizeCharts = () => root.querySelectorAll('canvas').forEach(cv => {
-    const ch = typeof Chart !== 'undefined' && Chart.getChart ? Chart.getChart(cv) : null;
-    if (ch) { try { ch.resize(); } catch (e) {} }
-  });
-  document.documentElement.dataset.width = 'capture';
-  _setChartBarCap(false);
-  resizeCharts();
-  await new Promise(r => setTimeout(r, 150));
-  return () => { applyUiWidth(uiWidth); resizeCharts(); };
-}
-
 async function downloadDetailPDF() {
   console.log('[PDF] downloadDetailPDF called');
   _sdToast('PDF 시작…');
@@ -15806,9 +15663,7 @@ async function downloadDetailPDF() {
   const hideEls = root.querySelectorAll('#sdDownloadMenu, #sdCarEditBtn, #sdReportPanel, .sd-handler-btn, button[onclick="closeStationDetail()"]');
   hideEls.forEach(el => { el.dataset._prevDisplay = el.style.display; el.style.display = 'none'; });
   _sdToast('PDF 생성 중…');
-  let _endCapture = () => {};
   try {
-    _endCapture = await _sdBeginCapture(root); // v19.56.0
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pageW = pdf.internal.pageSize.getWidth();   // 210mm
@@ -15879,7 +15734,6 @@ async function downloadDetailPDF() {
     console.error(err);
     _sdToast('PDF 생성 실패: ' + (err?.message || err), false);
   } finally {
-    _endCapture();
     hideEls.forEach(el => { el.style.display = el.dataset._prevDisplay || ''; delete el.dataset._prevDisplay; });
   }
 }
