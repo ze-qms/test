@@ -709,6 +709,16 @@ select.apple-input {
   html[data-subnav="left"] .ov-rows.two-col { column-gap:40px; }
 }
 
+/* v19.59.0: 기간 리포트 — 진척·CAR 카드 한 줄, 위험 주제·개별 항목 목록 두 줄 (넓은 창에서만) */
+@media (min-width: 1200px) {
+  html:not([data-subnav="left"]) .pr-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:16px; }
+  html:not([data-subnav="left"]) .pr-rows.two-col { column-gap:40px; }
+}
+@media (min-width: 1280px) {
+  html[data-subnav="left"] .pr-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:16px; }
+  html[data-subnav="left"] .pr-rows.two-col { column-gap:40px; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1777,7 +1787,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.58.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.59.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1958,7 +1968,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.58.0',
+  version: '19.59.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -8541,6 +8551,7 @@ function renderPeriodReport() {
 
     // 진척 현황
     const stStyle = { completed: ['#22C55E', '완료'], in_progress: ['#0067C4', '진행 중'], planned: ['#9EA2A1', '예정'], delayed: ['#D20015', '지연/미완료'] };
+    html += '<div class="pr-pair">'; // v19.59.0: 넓은 창에서는 CAR 발행 현황과 한 줄에 나란히
     html += `<div class="apple-card p-6 mb-4"><h3 style="font-size:16px;font-weight:600;color:#303A3C;margin:0 0 4px;">심사 진척·완료 현황</h3>`
       + `<p style="font-size:13px;color:#9EA2A1;margin:0 0 14px;">${periodLbl} 계획 ${planTotal}건 기준</p>`;
     if (planTotal === 0) {
@@ -8574,6 +8585,7 @@ function renderPeriodReport() {
       if (dots) html += `<div style="font-size:13px;color:#565A5B;"><span style="color:#9EA2A1;margin-right:8px;">위험도 분포</span>${dots}</div>`;
     }
     html += `</div>`;
+    html += '</div>'; // .pr-pair
 
     // 위험 주제 분석: CAR 심각도(Class·Risk Level) + 부적합(U)·취약(저점수) 가중 → 위험한 주제 순
     const riskTopics = _periodRiskTopics(weak, carItems);
@@ -8588,7 +8600,7 @@ function renderPeriodReport() {
     if (!riskTopics.length) {
       html += `<div style="font-size:14px;color:#9EA2A1;">이 기간 위험 주제로 집계된 항목이 없습니다.</div>`;
     } else {
-      html += riskTopics.slice(0, 12).map(t => {
+      html += '<div class="pr-rows">' + riskTopics.slice(0, 12).map(t => {
         const lv = LVL[t.level] || LVL.low;
         const parts = [];
         if (t.class1) parts.push(`<span style="color:#D20015;font-weight:600;">Class 1 ${t.class1}</span>`);
@@ -8600,24 +8612,25 @@ function renderPeriodReport() {
           + `<span style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:980px;background:${lv.bg};color:${lv.color};min-width:78px;justify-content:center;"><span style="width:7px;height:7px;border-radius:50%;background:${lv.dot};"></span>${lv.label}</span>`
           + `<span style="flex-shrink:0;font-size:13px;font-weight:600;color:#303A3C;min-width:0;">${_esc(t.label)}</span>`
           + `<span style="font-size:11px;color:#565A5B;flex:1;min-width:0;text-align:right;">${parts.join(' · ')}</span></div>`;
-      }).join('');
+      }).join('') + '</div>';
     }
     // 보조: 상위 취약·부적합 항목 (개별 항목 확인용, 부적합 우선)
     const weakSorted = weak.slice().sort((a, b) => (b.binary - a.binary) || (b.count - a.count));
     if (weakSorted.length) {
       html += `<div style="font-size:13px;font-weight:700;color:#303A3C;margin:18px 0 6px;">개별 항목 <span style="font-size:11px;color:#9EA2A1;font-weight:500;">(부적합 우선 · 상위 8)</span></div>`;
-      html += weakSorted.slice(0, 8).map(w =>
+      html += '<div class="pr-rows">' + weakSorted.slice(0, 8).map(w =>
         `<div style="display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(192,206,209,0.2);">`
         + `<span style="flex-shrink:0;font-size:11px;font-weight:700;color:#fff;background:${w.binary ? '#D20015' : '#F59E0B'};border-radius:980px;padding:1px 8px;min-width:34px;text-align:center;">${w.count}</span>`
         + `<span style="flex-shrink:0;font-size:11px;font-weight:600;color:#0067C4;min-width:42px;">${_esc(typeLbl(w.type))}</span>`
         + `<span style="flex-shrink:0;font-size:11px;color:#9EA2A1;">${_esc(w.id)}</span>`
         + `<span style="font-size:13px;color:#303A3C;flex:1;min-width:0;">${_esc(w.text)}</span>`
         + `<span style="flex-shrink:0;font-size:10px;color:${w.binary ? '#D20015' : '#9EA2A1'};">${w.binary ? '부적합' : '2점↓'}</span></div>`
-      ).join('');
+      ).join('') + '</div>';
     }
     html += `</div>`;
 
     box.innerHTML = html;
+    box.querySelectorAll('.pr-rows').forEach(_twoCol); // v19.59.0
 
     // v19.35.0: 월별 추이 차트 렌더 (DOM 삽입 후 — 0크기 방지 setTimeout 패턴) · v19.36.0: 전 기간 모드에서 렌더
     setTimeout(() => renderPeriodMonthlyCharts(year), 0);
