@@ -739,6 +739,18 @@ select.apple-input {
   html[data-subnav="left"] .cmp-rows.two-col { column-gap:40px; }
 }
 
+/* v19.61.0: 상세 — 분야별 평점|VOC 한 줄, 부적합 항목 두 줄 (넓은 창에서만, PDF 저장 중에는 종전 배치) */
+@media (min-width: 1200px) {
+  #tabStationDetail:not(.hidden):not(.sd-capturing):has(> #sdVocSection:not(:empty)) { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); column-gap:24px; grid-auto-flow:row dense; align-items:start; }
+  #tabStationDetail:not(.hidden):not(.sd-capturing):has(> #sdVocSection:not(:empty)) > * { grid-column:1 / -1; }
+  #tabStationDetail:not(.hidden):not(.sd-capturing):has(> #sdVocSection:not(:empty)) > #sdVocSection { grid-column:2; }
+  #tabStationDetail:not(.hidden):not(.sd-capturing):has(> #sdVocSection:not(:empty)) > #sdVocSection + .apple-card { grid-column:1; }
+  #tabStationDetail:not(.hidden):not(.sd-capturing):has(> #sdVocSection:not(:empty)) > #sdVocSection th { white-space:nowrap; }
+  #tabStationDetail .sd-rows.two-col { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:40px; align-items:start; }
+  #tabStationDetail .sd-rows.two-col .badge-pill { white-space:nowrap; flex-shrink:0; }
+  #tabStationDetail.sd-capturing .sd-rows.two-col { display:block; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1807,7 +1819,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.60.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.61.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1988,7 +2000,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.60.0',
+  version: '19.61.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -15788,6 +15800,7 @@ async function downloadDetailPDF() {
   // 캡처에서 인터랙티브 요소 일시 숨김
   const hideEls = root.querySelectorAll('#sdDownloadMenu, #sdCarEditBtn, #sdReportPanel, .sd-handler-btn, button[onclick="closeStationDetail()"]');
   hideEls.forEach(el => { el.dataset._prevDisplay = el.style.display; el.style.display = 'none'; });
+  root.classList.add('sd-capturing'); // v19.61.0: 저장하는 동안은 종전 배치
   _sdToast('PDF 생성 중…');
   try {
     const { jsPDF } = window.jspdf;
@@ -15861,6 +15874,7 @@ async function downloadDetailPDF() {
     _sdToast('PDF 생성 실패: ' + (err?.message || err), false);
   } finally {
     hideEls.forEach(el => { el.style.display = el.dataset._prevDisplay || ''; delete el.dataset._prevDisplay; });
+    root.classList.remove('sd-capturing');
   }
 }
 
@@ -21429,6 +21443,7 @@ function renderDivisionDetail(year, division) {
     if (d.nonCompliantItems.length > 0) {
       html += '<div class="apple-card" style="padding:20px;margin-bottom:16px;">';
       html += '<h3 style="font-size:15px;font-weight:600;color:#D20015;margin-bottom:12px;">부적합 항목 (U) — ' + d.nonCompliantItems.length + '건</h3>';
+      html += '<div class="sd-rows">'; // v19.61.0
       d.nonCompliantItems.forEach(item => {
         html += '<div style="padding:10px 0;border-bottom:1px solid rgba(192,206,209,0.2);">';
         html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">';
@@ -21438,6 +21453,7 @@ function renderDivisionDetail(year, division) {
         if (item.remark) html += '<div style="font-size:12px;color:#9EA2A1;margin-left:8px;">비고: ' + item.remark + '</div>';
         html += '</div>';
       });
+      html += '</div>'; // .sd-rows
       html += '</div>';
     } else {
       html += '<div class="apple-card" style="padding:20px;margin-bottom:16px;text-align:center;"><div style="color:#22C55E;font-weight:600;font-size:15px;">부적합 항목 없음</div><div style="font-size:13px;color:#9EA2A1;margin-top:4px;">전 항목 적합 판정</div></div>';
@@ -21482,6 +21498,7 @@ function renderDivisionDetail(year, division) {
     html += '</tbody></table>';
     html += '</div></div>';
     tableArea.innerHTML = html;
+    tableArea.querySelectorAll('.sd-rows').forEach(_twoCol); // v19.61.0
   }
 }
 
@@ -21639,6 +21656,7 @@ function renderOutsourcingDetail(year, station) {
     if (d.nonCompliantItems.length > 0) {
       html += '<div class="apple-card" style="padding:20px;margin-bottom:16px;">';
       html += '<h3 style="font-size:15px;font-weight:600;color:#D20015;margin-bottom:12px;">부적합 항목 (U) — ' + d.nonCompliantItems.length + '건</h3>';
+      html += '<div class="sd-rows">'; // v19.61.0
       d.nonCompliantItems.forEach(item => {
         html += '<div style="padding:10px 0;border-bottom:1px solid rgba(192,206,209,0.2);">';
         html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">';
@@ -21648,6 +21666,7 @@ function renderOutsourcingDetail(year, station) {
         if (item.remark) html += '<div style="font-size:12px;color:#9EA2A1;margin-left:8px;">비고: ' + item.remark + '</div>';
         html += '</div>';
       });
+      html += '</div>'; // .sd-rows
       html += '</div>';
     } else if (d.records.length > 0) {
       html += '<div class="apple-card" style="padding:20px;margin-bottom:16px;text-align:center;"><div style="color:#22C55E;font-weight:600;font-size:15px;">부적합 항목 없음</div><div style="font-size:13px;color:#9EA2A1;margin-top:4px;">전 항목 적합 판정</div></div>';
@@ -21684,6 +21703,7 @@ function renderOutsourcingDetail(year, station) {
       html += '</div></div>';
     }
     tableArea.innerHTML = html;
+    tableArea.querySelectorAll('.sd-rows').forEach(_twoCol); // v19.61.0
   }
 }
 
