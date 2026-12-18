@@ -751,6 +751,19 @@ select.apple-input {
   #tabStationDetail.sd-capturing .sd-rows.two-col { display:block; }
 }
 
+/* v19.62.0: 홈 — 빠른 실행 | 현황 요약 한 줄 (넓은 창에서만) */
+@media (min-width: 1200px) {
+  @supports (grid-template-rows: subgrid) {
+    #tab0:not(.hidden) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; }
+    #tab0:not(.hidden) > * { grid-column:1 / -1; }
+    #tab0:not(.hidden) > .home-quick, #tab0:not(.hidden) > #homeSummary { grid-row:span 2; display:grid; grid-template-rows:subgrid; row-gap:0; }
+    #tab0:not(.hidden) > .home-quick { grid-column:1; }
+    #tab0:not(.hidden) > #homeSummary { grid-column:2; }
+    #tab0:not(.hidden) > #homeSummary > div { grid-row:span 2; display:grid; grid-template-rows:subgrid; }
+    #tab0:not(.hidden) > .home-quick > h3, #tab0:not(.hidden) > #homeSummary > div > h3 { align-self:end; }
+  }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1046,7 +1059,7 @@ select.apple-input {
     <div id="homeMySchedule" class="mb-6"></div>
 
     <!-- 빠른 실행 (최상단) -->
-    <div class="mb-6">
+    <div class="mb-6 home-quick">
       <h3 style="font-size:17px;font-weight:600;color:#303A3C;margin-bottom:12px;">빠른 실행</h3>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="quickActions"></div>
     </div>
@@ -1819,7 +1832,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.61.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.62.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -2000,7 +2013,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.61.0',
+  version: '19.62.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
