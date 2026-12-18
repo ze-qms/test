@@ -655,6 +655,50 @@ select.apple-input {
   [data-subnav="left"] .sub-tab-inactive:hover { background:rgba(158,162,161,0.16); color:#303A3C; }
 }
 
+/* v19.57.0: 통계·분석 머리줄 한 줄 (제목 · 하위 메뉴 · 연도/기간 선택). 768px 이하는 종전과 같은 세로 배치 */
+.subnav-side:empty { display:none; }
+.page-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; }
+.page-head > .page-subnav { margin-top:12px; }
+@media (min-width: 769px) {
+  .page-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; }
+  .page-head > .section-subtitle { display:none; }
+  .page-head > .page-filters { flex:none; margin-top:0; margin-left:auto; }
+  .page-head > .page-subnav { order:3; flex:1 1 100%; min-width:0; margin-top:2px; }
+  [data-subnav="left"] .page-head { margin-bottom:0; }
+}
+/* 1,024px 이상: 제목 · 하위 메뉴 · 선택이 한 줄. 그보다 좁으면 제목+선택 / 하위 메뉴 두 줄 */
+@media (min-width: 1024px) {
+  .page-head { flex-wrap:nowrap; }
+  .page-head > .page-subnav { order:1; flex:1 1 auto; margin-top:0; }
+  .page-head > .page-filters { order:2; }
+}
+/* v19.57.0: 지점 성숙도 두 줄 배치. 본문이 충분히 넓을 때만 (하위 메뉴가 왼쪽이면 본문이 좁아지므로 기준을 올림) */
+.rank-two { display:none; }
+.rank-two th { white-space:nowrap; }
+.two-col-c { min-width:0; }
+@media (min-width: 1200px) {
+  html:not([data-subnav="left"]) #branchStatsContent:not(.hidden) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start; }
+  html:not([data-subnav="left"]) #branchStatsContent:not(.hidden) > * { grid-column:1 / -1; }
+  html:not([data-subnav="left"]) #branchStatsContent:not(.hidden) > .apple-card:has(> #threeYearComparison) { grid-column:1; align-self:stretch; }
+  html:not([data-subnav="left"]) #branchStatsContent:not(.hidden) > .apple-card:has(> #regionalTable) { grid-column:2; align-self:stretch; }
+  html:not([data-subnav="left"]) #branchStatsContent:not(.hidden):has(#threeYearDetail:not(.hidden)) > .apple-card:has(> #threeYearComparison),
+  html:not([data-subnav="left"]) #branchStatsContent:not(.hidden):has(#threeYearDetail:not(.hidden)) > .apple-card:has(> #regionalTable) { grid-column:1 / -1; }
+  html:not([data-subnav="left"]) #rankingTable:has(.rank-two) > .rank-one { display:none; }
+  html:not([data-subnav="left"]) .rank-two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start; }
+  html:not([data-subnav="left"]) .two-col { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start; }
+}
+@media (min-width: 1280px) {
+  html[data-subnav="left"] #branchStatsContent:not(.hidden) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start; }
+  html[data-subnav="left"] #branchStatsContent:not(.hidden) > * { grid-column:1 / -1; }
+  html[data-subnav="left"] #branchStatsContent:not(.hidden) > .apple-card:has(> #threeYearComparison) { grid-column:1; align-self:stretch; }
+  html[data-subnav="left"] #branchStatsContent:not(.hidden) > .apple-card:has(> #regionalTable) { grid-column:2; align-self:stretch; }
+  html[data-subnav="left"] #branchStatsContent:not(.hidden):has(#threeYearDetail:not(.hidden)) > .apple-card:has(> #threeYearComparison),
+  html[data-subnav="left"] #branchStatsContent:not(.hidden):has(#threeYearDetail:not(.hidden)) > .apple-card:has(> #regionalTable) { grid-column:1 / -1; }
+  html[data-subnav="left"] #rankingTable:has(.rank-two) > .rank-one { display:none; }
+  html[data-subnav="left"] .rank-two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start; }
+  html[data-subnav="left"] .two-col { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1239,7 +1283,7 @@ select.apple-input {
     <div class="mb-6">
       <h2 class="section-title">통계</h2>
       <p class="section-subtitle mt-1">성숙도 점검 통합 현황</p>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">
+      <div class="page-filters">
         <select id="statsYear" class="apple-input" style="width:auto;min-width:92px;padding-top:7px;padding-bottom:7px;" onchange="renderStatsDashboard()"></select>
         <select id="statsPeriodSel" class="apple-input" style="width:auto;min-width:110px;padding-top:7px;padding-bottom:7px;" onchange="onStatsPeriodSelChange()">
           <option value="year" selected>연간 전체</option>
@@ -1332,7 +1376,7 @@ select.apple-input {
     <div class="mb-6">
       <h2 class="section-title">분석</h2>
       <p class="section-subtitle mt-1">QMS/SMS 관점 성숙도 데이터 분석</p>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">
+      <div class="page-filters">
         <div id="analysisYearSegment" style="display:inline-flex;background:#f9f9fb;border-radius:980px;padding:3px;"></div>
         <select id="analysisPeriodSel" class="apple-input" style="width:auto;min-width:110px;padding-top:7px;padding-bottom:7px;" onchange="onAnalysisPeriodSelChange()">
           <option value="year" selected>연간 전체</option>
@@ -1723,7 +1767,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.55.1</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.57.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1904,7 +1948,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.55.1',
+  version: '19.57.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -8898,14 +8942,18 @@ function renderStatsDashboard() {
   })).sort((a, b) => b.avg - a.avg);
 
   let rankHtml = '<table class="apple-table compact-mobile"><thead><tr><th style="text-align:center;width:48px;">순위</th><th style="text-align:left;">지점</th><th style="text-align:left;">지역</th><th style="text-align:center;">심사 건수</th><th style="text-align:center;">종합 평균</th></tr></thead><tbody>';
+  const rankRows = [];
   ranked.forEach((r, i) => {
     const rankBadge = i < 3
       ? `<span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:980px;background:#D20015;color:#fff;font-size:11px;font-weight:600;">${i+1}</span>`
       : `<span style="font-weight:600;color:#565A5B;">${i+1}</span>`;
-    rankHtml += `<tr><td style="text-align:center;">${rankBadge}</td><td>${stationLink(year, r.station)}</td><td style="color:#565A5B;">${r.region}</td><td style="text-align:center;">${r.count}</td><td style="text-align:center;"><span class="badge-pill" style="${avgBadgeStyle(r.avg)}">${r.avg.toFixed(2)}</span></td></tr>`;
+    rankRows.push(`<tr><td style="text-align:center;">${rankBadge}</td><td>${stationLink(year, r.station)}</td><td style="color:#565A5B;">${r.region}</td><td style="text-align:center;">${r.count}</td><td style="text-align:center;"><span class="badge-pill" style="${avgBadgeStyle(r.avg)}">${r.avg.toFixed(2)}</span></td></tr>`);
   });
-  rankHtml += '</tbody></table>';
-  document.getElementById('rankingTable').innerHTML = rankHtml;
+  // v19.57.0: 넓은 창에서는 앞 절반 | 뒤 절반 두 표로 (좁은 창은 종전의 한 표). 둘 다 그려 두고 CSS로 고른다
+  const rankTable = rows => rankHtml + rows.join('') + '</tbody></table>';
+  const rankHalf = Math.ceil(rankRows.length / 2);
+  document.getElementById('rankingTable').innerHTML = '<div class="rank-one">' + rankTable(rankRows) + '</div>'
+    + (rankRows.length >= 8 ? '<div class="rank-two"><div>' + rankTable(rankRows.slice(0, rankHalf)) + '</div><div>' + rankTable(rankRows.slice(rankHalf)) + '</div></div>' : '');
 
   // ========== 취약 항목 분석 (고도화) ==========
   // 1. 대분류별 데이터 수집 + 구분별(지점/여객/램프) 비교 — grade types only
@@ -9009,6 +9057,7 @@ function renderStatsDashboard() {
     weakHtml += `</div></div>`;
   });
   document.getElementById('weakCategoriesTable').innerHTML = weakHtml;
+  _twoCol(document.getElementById('weakCategoriesTable'));
 
   // ========== 지점별 취약 패턴 (grade types only) ==========
   const stationPatterns = {};
@@ -9063,6 +9112,7 @@ function renderStatsDashboard() {
     });
   }
   document.getElementById('stationWeakPatterns').innerHTML = patternHtml;
+  _twoCol(document.getElementById('stationWeakPatterns'));
 
   // ========== 3개년 비교 (올해/작년/재작년) — 협력사(본사) 제외 ==========
   const thisYear = new Date().getFullYear();
@@ -9212,7 +9262,8 @@ let subnavPos = 'top';
 function initSubnav() {
   ['statsSubTabBar', 'analysisSubTabBar', 'qiSubTabBar'].forEach(id => {
     const bar = document.getElementById(id);
-    if (!bar || bar.closest('.subnav-wrap')) return;
+    if (!bar || bar.dataset.subnavInit) return;
+    bar.dataset.subnavInit = '1';
     const tab = bar.closest('.tab-content');
     let host = bar; // 탭의 직계 자식 중 메뉴를 품은 요소 — 이 뒤의 형제가 전부 내용
     while (host.parentElement !== tab) host = host.parentElement;
@@ -9222,17 +9273,43 @@ function initSubnav() {
     const side = document.createElement('div'); side.className = 'subnav-side';
     const main = document.createElement('div'); main.className = 'subnav-main';
     host.after(wrap);
-    if (host !== bar) host.style.marginBottom = '0';
     bar.classList.remove('mt-3', 'mb-5');
-    side.append(bar); main.append(...contents); wrap.append(side, main);
+    main.append(...contents); wrap.append(side, main);
+    // v19.57.0: 통계·분석은 제목·하위 메뉴·기간 선택을 한 줄에 둔다 → 메뉴 막대의 자리가 둘(머리줄 / 왼쪽 칸)
+    if (host !== bar && host.querySelector('.page-filters')) {
+      host.classList.add('page-head'); bar.classList.add('page-subnav');
+      _subnavSlots.push({ bar, side, host });
+    } else {
+      if (host !== bar) host.style.marginBottom = '0';
+      side.append(bar);
+    }
   });
   document.querySelectorAll('input[name="subnavPos"]').forEach(r => r.addEventListener('change', () => setSubnavPos(r.value)));
+  try { window.matchMedia('(min-width: 769px)').addEventListener('change', placeSubnav); } catch (e) {}
+  window.addEventListener('resize', placeSubnav);
   applySubnavPos(subnavPos);
+}
+// 메뉴 막대를 지금 배치에 맞는 자리로 옮긴다: 왼쪽 세로(769px 이상) = 왼쪽 칸, 그 외 = 머리줄
+const _subnavSlots = [];
+function placeSubnav() {
+  const left = subnavPos === 'left' && _isDeskViewport();
+  _subnavSlots.forEach(s => { const to = left ? s.side : s.host; if (s.bar.parentElement !== to) to.append(s.bar); });
+}
+// 목록을 앞 절반·뒤 절반 두 묶음으로 나눈다 (넓은 창에서 좌우 두 줄, 좁은 창에서는 종전처럼 한 줄로 이어짐)
+function _twoCol(el) {
+  if (!el) return;
+  const kids = Array.from(el.children);
+  const split = kids.length >= 4;
+  el.classList.toggle('two-col', split);
+  if (!split) return;
+  const half = Math.ceil(kids.length / 2);
+  [kids.slice(0, half), kids.slice(half)].forEach(part => { const c = document.createElement('div'); c.className = 'two-col-c'; c.append(...part); el.append(c); });
 }
 function applySubnavPos(pos) {
   subnavPos = pos === 'left' ? 'left' : 'top';
   document.documentElement.dataset.subnav = subnavPos;
   document.querySelectorAll('input[name="subnavPos"]').forEach(r => { r.checked = r.value === subnavPos; });
+  placeSubnav();
 }
 async function setSubnavPos(pos) {
   applySubnavPos(pos);
