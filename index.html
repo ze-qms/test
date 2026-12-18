@@ -699,6 +699,16 @@ select.apple-input {
   html[data-subnav="left"] .two-col { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start; }
 }
 
+/* v19.58.0: 종합 — 유형별 묶음 카드 한 줄, 완료 심사 목록 두 줄 (넓은 창에서만) */
+@media (min-width: 1200px) {
+  html:not([data-subnav="left"]) .ov-secs:not(:has(.ov-sec-body:not(.hidden))) { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); column-gap:16px; }
+  html:not([data-subnav="left"]) .ov-rows.two-col { column-gap:40px; }
+}
+@media (min-width: 1280px) {
+  html[data-subnav="left"] .ov-secs:not(:has(.ov-sec-body:not(.hidden))) { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); column-gap:16px; }
+  html[data-subnav="left"] .ov-rows.two-col { column-gap:40px; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1767,7 +1777,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.57.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.58.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1948,7 +1958,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.57.0',
+  version: '19.58.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -8070,14 +8080,14 @@ function _ovRow(name, records, year, showType) {
 
 function _ovSection(title, secId, names, byName, year) {
   if (!names.length) {
-    return `<div class="apple-card p-6 mb-4"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:16px;font-weight:600;color:#303A3C;margin:0;">${title}</h3><span style="font-size:13px;color:#9EA2A1;">0곳</span></div></div>`;
+    return `<div class="apple-card p-6 mb-4 ov-sec"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:16px;font-weight:600;color:#303A3C;margin:0;">${title}</h3><span style="font-size:13px;color:#9EA2A1;">0곳</span></div></div>`;
   }
   const rows = names.map(n => _ovRow(n, byName[n], year, false)).join('');
-  return `<div class="apple-card p-6 mb-4">`
+  return `<div class="apple-card p-6 mb-4 ov-sec">`
     + `<div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleSection('${secId}')">`
     + `<h3 style="font-size:16px;font-weight:600;color:#303A3C;margin:0;">${title} <span style="color:#9EA2A1;font-weight:500;">${names.length}곳</span></h3>`
     + `<span id="${secId}Arrow" style="color:#9EA2A1;font-size:14px;">▸</span></div>`
-    + `<div id="${secId}" class="hidden" style="margin-top:10px;">${rows}</div></div>`;
+    + `<div id="${secId}" class="hidden ov-sec-body" style="margin-top:10px;"><div class="ov-rows">${rows}</div></div></div>`;
 }
 
 function renderOverviewStats() {
@@ -8218,9 +8228,11 @@ function renderOverviewStats() {
     } catch (e) { console.warn('overview CAR list failed:', e); }
 
     // 유형별 섹션 (기본 접힘)
+    html += '<div class="ov-secs">'; // v19.58.0: 넓은 창에서는 한 줄에 나란히
     html += _ovSection('지점', 'ov_branch', [...completedStations], byName, year);
     if (_showDiv) html += _ovSection('실/본부', 'ov_division', [...completedDivisions], byName, year); // v19.31.0
     html += _ovSection('외주협력업체', 'ov_outsourcing', [...completedOutsourcing], byName, year);
+    html += '</div>';
 
     // 통합 완료 리스트 (심사일 내림차순)
     let listRows = allNames.map(n => _ovRow(n, byName[n], year, true)).join('');
@@ -8228,9 +8240,10 @@ function renderOverviewStats() {
     html += `<div class="apple-card p-6 mb-4">`
       + `<h3 style="font-size:16px;font-weight:600;color:#303A3C;margin:0 0 4px;">전체 완료 심사</h3>`
       + `<p style="font-size:13px;color:#9EA2A1;margin:0 0 12px;">심사일 최신순 · 클릭하면 상세로 이동합니다</p>`
-      + `<div>${listRows}</div></div>`;
+      + `<div class="ov-rows">${listRows}</div></div>`;
 
     box.innerHTML = html;
+    box.querySelectorAll('.ov-rows').forEach(_twoCol); // v19.58.0
   } catch (e) {
     console.error('renderOverviewStats failed:', e);
     box.innerHTML = `<div class="apple-card p-6"><div style="color:#D20015;font-size:14px;">종합 화면을 불러오는 중 오류가 발생했습니다.</div></div>`;
