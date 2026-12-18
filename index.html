@@ -719,6 +719,26 @@ select.apple-input {
   html[data-subnav="left"] .pr-rows.two-col { column-gap:40px; }
 }
 
+/* v19.60.0: 조업사 — 목록 표 두 개 한 줄, 상세의 그래프|표·취약 항목 두 줄·영역별 점수|CAR (넓은 창에서만) */
+@media (min-width: 1200px) {
+  html:not([data-subnav="left"]) .cmp-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:16px; align-items:start; }
+  html:not([data-subnav="left"]) .cmp-pair th, html:not([data-subnav="left"]) .cmp-pair td:nth-child(n+3) { white-space:nowrap; }
+  html:not([data-subnav="left"]) .cmp-pair td:nth-child(2) { word-break:keep-all; }
+  html:not([data-subnav="left"]) .cmp-split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); column-gap:24px; align-items:start; }
+  html:not([data-subnav="left"]) .cmp-split th, html:not([data-subnav="left"]) .cmp-split td:not(:last-child) { white-space:nowrap; }
+  html:not([data-subnav="left"]) .cmp-pair21 { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); column-gap:16px; }
+  html:not([data-subnav="left"]) .cmp-rows.two-col { column-gap:40px; }
+}
+@media (min-width: 1280px) {
+  html[data-subnav="left"] .cmp-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:16px; align-items:start; }
+  html[data-subnav="left"] .cmp-pair th, html[data-subnav="left"] .cmp-pair td:nth-child(n+3) { white-space:nowrap; }
+  html[data-subnav="left"] .cmp-pair td:nth-child(2) { word-break:keep-all; }
+  html[data-subnav="left"] .cmp-split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); column-gap:24px; align-items:start; }
+  html[data-subnav="left"] .cmp-split th, html[data-subnav="left"] .cmp-split td:not(:last-child) { white-space:nowrap; }
+  html[data-subnav="left"] .cmp-pair21 { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); column-gap:16px; }
+  html[data-subnav="left"] .cmp-rows.two-col { column-gap:40px; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1787,7 +1807,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.59.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.60.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1968,7 +1988,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.59.0',
+  version: '19.60.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -9614,6 +9634,7 @@ function renderCompanyStats() {
   if (_companySel) { _renderCompanyDetail(box, year, _companySel, cur, prev); return; }
 
   let html = `<div style="font-size:13px;color:#6E7273;margin-bottom:16px;">${statsPeriodLabel()} · 작성 완료된 지점 심사의 여객·램프 점검표 기준 · 조업사명을 누르면 상세를 볼 수 있습니다</div>`;
+  html += '<div class="cmp-pair">'; // v19.60.0: 넓은 창에서는 여객·램프 표를 한 줄에 나란히
   TYPES_WITH_COMPANY.forEach(type => {
     const rows = cur.filter(x => x.type === type);
     const groups = {};
@@ -9637,6 +9658,7 @@ function renderCompanyStats() {
     });
     html += `</tbody></table></div></div>`;
   });
+  html += '</div>'; // .cmp-pair
   // 현재 담당 지점은 있으나 이 기간에 심사가 없는 조업사
   const seen = new Set(cur.map(x => x.company)), idle = {};
   Object.entries(REGIONS).filter(([r]) => r !== '협력사(본사)').forEach(([, v]) => v.stations.filter(s => !isTransportSolo(s)).forEach(st => TYPES_WITH_COMPANY.forEach(t => {
@@ -9696,7 +9718,7 @@ function _renderCompanyDetail(box, year, name, cur, prev) {
     const stations = [...new Set([...rows, ...past[1].rows, ...past[0].rows].map(x => _cmpStation(x.station)).concat(assigned[type]))];
     const find = (list, st) => list.find(x => _cmpStation(x.station) === st);
     html += `<div class="apple-card p-6 mb-4"><h5 style="font-size:15px;font-weight:600;color:#303A3C;margin-bottom:12px;">지점별 비교</h5>`;
-    if (rows.length > 1) html += `<div style="position:relative;height:240px;margin-bottom:16px;"><canvas id="companyChart_${type}" role="img" aria-label="${_esc(name)} ${role} 지점별 성숙도 막대 차트"></canvas></div>`;
+    if (rows.length > 1) html += `<div class="cmp-split"><div style="position:relative;height:240px;margin-bottom:16px;"><canvas id="companyChart_${type}" role="img" aria-label="${_esc(name)} ${role} 지점별 성숙도 막대 차트"></canvas></div>`;
     html += `<div class="overflow-x-auto"><table class="apple-table compact-mobile"><thead><tr><th style="text-align:left;">지점</th>${past.map(p => `<th style="text-align:center;">${p.y}년</th>`).join('')}<th style="text-align:center;">${statsPeriodLabel()}</th><th style="text-align:center;">전년 대비</th><th style="text-align:left;">가장 낮은 영역</th></tr></thead><tbody>`;
     stations.forEach(st => {
       const c = find(rows, st), p1 = find(past[1].rows, st), p0 = find(past[0].rows, st);
@@ -9710,7 +9732,7 @@ function _renderCompanyDetail(box, year, name, cur, prev) {
       html += `<tr><td>${latest ? stationLink(latest.d.year, latest.station, _esc(st)) : _esc(st)}${moved}</td><td style="text-align:center;">${_cmpScore(p0 ? p0.res.overallAverage : null)}</td><td style="text-align:center;">${_cmpScore(p1 ? p1.res.overallAverage : null)}</td>`
         + `<td style="text-align:center;">${_cmpScore(c ? c.res.overallAverage : null)}</td><td style="text-align:center;font-size:13px;">${_cmpDelta(c && p1 ? c.res.overallAverage - p1.res.overallAverage : null)}</td><td style="font-size:13px;color:#565A5B;">${low}</td></tr>`;
     });
-    html += `</tbody></table></div></div>`;
+    html += `</tbody></table></div>${rows.length > 1 ? '</div>' : ''}</div>`;
     if (!rows.length) { html += `</section>`; return; }
 
     // 취약 항목
@@ -9721,14 +9743,14 @@ function _renderCompanyDetail(box, year, name, cur, prev) {
     html += `<div class="apple-card p-6 mb-4"><h5 style="font-size:15px;font-weight:600;color:#303A3C;">취약 항목 (2점 이하)</h5>`;
     if (!weak.length) html += `<p style="font-size:14px;color:#6E7273;margin-top:8px;">2점 이하 항목이 없습니다.</p>`;
     else {
-      html += repeated.length ? `<p style="font-size:13px;color:#6E7273;margin:4px 0 10px;">여러 지점에서 반복된 항목</p>${repeated.map(weakRow).join('')}`
+      html += repeated.length ? `<p style="font-size:13px;color:#6E7273;margin:4px 0 10px;">여러 지점에서 반복된 항목</p><div class="cmp-rows">${repeated.map(weakRow).join('')}</div>`
         : (rows.length > 1 ? `<p style="font-size:13px;color:#6E7273;margin:4px 0 10px;">여러 지점에서 반복된 항목은 없습니다.</p>` : '');
-      if (single.length) html += `<details ${repeated.length ? '' : 'open'} style="margin-top:8px;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:#303A3C;padding:8px 0;">한 지점에서만 나온 항목 ${single.length}건</summary>${single.map(weakRow).join('')}</details>`;
+      if (single.length) html += `<details ${repeated.length ? '' : 'open'} style="margin-top:8px;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:#303A3C;padding:8px 0;">한 지점에서만 나온 항목 ${single.length}건</summary><div class="cmp-rows">${single.map(weakRow).join('')}</div></details>`;
     }
     html += `</div>`;
 
     // 영역(카테고리)별 점수
-    html += `<div class="apple-card p-6 mb-4"><h5 style="font-size:15px;font-weight:600;color:#303A3C;margin-bottom:12px;">영역별 점수</h5><div class="overflow-x-auto"><table class="apple-table compact-mobile"><thead><tr><th style="text-align:left;">영역</th>${rows.map(x => `<th style="text-align:center;white-space:nowrap;">${_esc(_cmpStation(x.station))}</th>`).join('')}${rows.length > 1 ? '<th style="text-align:center;">평균</th>' : ''}</tr></thead><tbody>`;
+    html += `<div class="cmp-pair21"><div class="apple-card p-6 mb-4"><h5 style="font-size:15px;font-weight:600;color:#303A3C;margin-bottom:12px;">영역별 점수</h5><div class="overflow-x-auto"><table class="apple-table compact-mobile"><thead><tr><th style="text-align:left;">영역</th>${rows.map(x => `<th style="text-align:center;white-space:nowrap;">${_esc(_cmpStation(x.station))}</th>`).join('')}${rows.length > 1 ? '<th style="text-align:center;">평균</th>' : ''}</tr></thead><tbody>`;
     Object.keys(getChecklist(type)).forEach(cat => {
       const vals = rows.map(x => _companyCatAvg(x, cat)), ok = vals.filter(v => v != null);
       html += `<tr><td style="font-size:13px;color:#303A3C;min-width:150px;">${_esc(cat)}</td>${vals.map(v => `<td style="text-align:center;font-size:13px;${v != null && v < 3 ? 'color:#B00012;font-weight:700;' : 'color:#303A3C;'}">${v == null ? '-' : v.toFixed(2)}</td>`).join('')}`
@@ -9740,9 +9762,10 @@ function _renderCompanyDetail(box, year, name, cur, prev) {
     const stSet = new Set(rows.map(x => x.station));
     const cars = _carSortItems(collectCarItems(year).filter(it => stSet.has(it.station) && String(it.category || '').includes(COMPANY_ROLE[type].car)));
     html += `<div class="apple-card p-6 mb-4"><h5 style="font-size:15px;font-weight:600;color:#303A3C;">개선조치요구서 (CAR) ${cars.length}건</h5><p style="font-size:12px;color:#6E7273;margin:4px 0 8px;">심사 지점에서 '${role} 협력업체 관리' 영역으로 발행된 건입니다.</p>`
-      + cars.map(it => { const c = carClassMeta(it.cls); return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0;border-top:1px solid rgba(192,206,209,0.35);font-size:13px;"><span class="badge-pill" style="background:${c.bg};color:${c.color};">${c.label}</span>${riskBadgeHtml(it.risk)}${stationLink(year, it.station, _esc(_cmpStation(it.station)))}<span style="color:#303A3C;flex:1;min-width:140px;">${_esc(it.title || '(제목 없음)')}</span></div>`; }).join('') + `</div></section>`;
+      + cars.map(it => { const c = carClassMeta(it.cls); return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0;border-top:1px solid rgba(192,206,209,0.35);font-size:13px;"><span class="badge-pill" style="background:${c.bg};color:${c.color};">${c.label}</span>${riskBadgeHtml(it.risk)}${stationLink(year, it.station, _esc(_cmpStation(it.station)))}<span style="color:#303A3C;flex:1;min-width:140px;">${_esc(it.title || '(제목 없음)')}</span></div>`; }).join('') + `</div></div></section>`;
   });
   box.innerHTML = html;
+  box.querySelectorAll('.cmp-rows').forEach(_twoCol); // v19.60.0
   TYPES_WITH_COMPANY.forEach(type => _companyChart(type, year, cur, mine, prev));
 }
 
