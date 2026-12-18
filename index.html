@@ -764,6 +764,16 @@ select.apple-input {
   }
 }
 
+/* v19.63.0: 관리 — 접힌 카드를 한 줄에 두 개씩, 펼친 카드는 전체 폭 (넓은 창·관리자 화면에서만) */
+@media (min-width: 1200px) {
+  #tab6:not(.hidden):not(.my-ui-only) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:16px; align-items:start; }
+  #tab6:not(.hidden):not(.my-ui-only) > * { grid-column:1 / -1; }
+  #tab6:not(.hidden):not(.my-ui-only) > .apple-card:has(> [id^="mgmt_"].hidden) { grid-column:auto; }
+  #tab6:not(.hidden):not(.my-ui-only) > :not(.apple-card) + .apple-card:has(+ :not(.apple-card)) { grid-column:1 / -1; }
+  /* grid 안에서는 위아래 여백이 겹쳐지지 않으므로, 카드 아래 여백(20px) 뒤에 오는 구분 제목의 위 여백을 없애 종전 간격을 유지 */
+  #tab6:not(.hidden):not(.my-ui-only) > .mb-5 + :not(.apple-card) { margin-top:0 !important; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1832,7 +1842,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.62.0</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.63.0</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -2013,7 +2023,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.62.0',
+  version: '19.63.0',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
