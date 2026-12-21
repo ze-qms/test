@@ -4977,6 +4977,9 @@ const AUDIT_ORG_META = {
   safety:    { label: '분리심사 (안전보안실)', badge: '분리 · 안보실', style: 'background:rgba(48,58,60,0.1);color:#303A3C', hint: '운송본부 분리심사 점수와 50:50으로 지점 종합 점수를 냅니다.' },
   transport: { label: '분리심사 (운송본부)', badge: '분리 · 운송', style: 'background:rgba(0,103,196,0.12);color:#00529B', hint: '안전보안실 분리심사 점수와 50:50으로 지점 종합 점수를 냅니다. 점검표·CAR는 따로 저장됩니다.' }
 };
+// v19.50.5: 실/본부는 운송본부가 따로 심사하지 않는다 — 분리심사(50:50) 안내 대신 이 문구를 쓴다
+const DIVISION_ORG_LABEL = '안전보안실 심사';
+const DIVISION_ORG_HINT = '실/본부는 안전보안실만 심사합니다. 안전보안실 점수가 그대로 반영됩니다.';
 // 일정의 auditOrg가 우선. 없으면(기존 데이터) 이름·실/본부·같은 해 운송 분리심사 존재 여부로 판정
 function getAuditOrg(year, name) {
   if (!name) return 'joint';
@@ -12074,10 +12077,10 @@ function showScheduleStation(scheduleId) {
   html += '<label class="apple-label" for="scheduleAuditOrg">심사 방식</label>';
   html += `<select id="scheduleAuditOrg" class="apple-input" style="width:auto;min-width:200px;" onchange="updateOrgHint('scheduleAuditOrg','scheduleAuditOrgHint')" ${isDivisionSchedule || !canManageSchedule() ? 'disabled' : ''}>`;
   ['joint', 'safety', 'transport'].forEach(o => {
-    html += `<option value="${o}" ${_org === o ? 'selected' : ''}>${isDivisionSchedule && o === 'safety' ? '안전보안실 심사' : AUDIT_ORG_META[o].label}</option>`;
+    html += `<option value="${o}" ${_org === o ? 'selected' : ''}>${isDivisionSchedule && o === 'safety' ? DIVISION_ORG_LABEL : AUDIT_ORG_META[o].label}</option>`;
   });
   html += '</select>';
-  html += `<div id="scheduleAuditOrgHint" style="font-size:12px;color:#6E7273;margin-top:4px;">${AUDIT_ORG_META[_org].hint}</div>`;
+  html += `<div id="scheduleAuditOrgHint" style="font-size:12px;color:#6E7273;margin-top:4px;">${isDivisionSchedule ? DIVISION_ORG_HINT : AUDIT_ORG_META[_org].hint}</div>`;
   html += '</div>';
 
   // Note
@@ -12203,9 +12206,15 @@ function updateOrgHint(selectId, hintId) {
 function syncScheduleOrgField() {
   const target = document.getElementById('newScheduleTarget'), org = document.getElementById('newScheduleOrg');
   if (!target || !org) return;
-  if (target.value === 'division') { org.value = 'safety'; org.disabled = true; }
+  const isDiv = target.value === 'division';
+  if (isDiv) { org.value = 'safety'; org.disabled = true; }
   else if (org.disabled) { org.disabled = false; org.value = 'joint'; }
+  // v19.50.5: 실/본부는 '분리심사'가 아니라 '안전보안실 심사'로 표시하고 50:50 안내를 내지 않는다
+  const so = org.querySelector('option[value="safety"]');
+  if (so) so.textContent = isDiv ? DIVISION_ORG_LABEL : AUDIT_ORG_META.safety.label;
   updateOrgHint('newScheduleOrg', 'newScheduleOrgHint');
+  const hint = document.getElementById('newScheduleOrgHint');
+  if (isDiv && hint) hint.textContent = DIVISION_ORG_HINT;
 }
 // 운송본부 분리심사 대상명을 심사 대상 목록에 등록 (지역은 원 지점 기준)
 function _ensureSoloStation(base) {
