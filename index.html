@@ -12939,7 +12939,7 @@ function renderCustomStationList() {
   }
   const categoryLabel = { '협력사(본사)': '외주협력업체' };
   let html = '<table class="apple-table compact-mobile"><thead><tr>';
-  html += '<th>심사 대상</th><th>구분</th><th>여객 조업사</th><th>램프 조업사</th><th style="width:60px;"></th>';
+  html += '<th>심사 대상</th><th>구분</th><th>여객 조업사</th><th>램프 조업사</th><th style="width:130px;"></th>';
   html += '</tr></thead><tbody>';
   customStations.forEach((cs, idx) => {
     const catDisplay = categoryLabel[_customRegion(cs)] || _customRegion(cs) || '-'; // v19.50.4
@@ -12948,11 +12948,178 @@ function renderCustomStationList() {
     html += `<td><span class="badge-pill" style="background:rgba(158,162,161,0.15);color:#565A5B;font-size:11px;">${catDisplay}</span></td>`;
     html += `<td style="font-size:12px;color:#565A5B;">${cs.paxCompany || '-'}</td>`;
     html += `<td style="font-size:12px;color:#565A5B;">${cs.rampCompany || '-'}</td>`;
-    html += `<td style="text-align:center;"><button onclick="deleteCustomStation(${idx})" style="background:none;border:none;color:#D20015;cursor:pointer;font-size:16px;padding:2px 6px;" title="삭제">&times;</button></td>`;
+    // v19.50.5: 이름 변경 (관리자). 운송 분리심사 대상은 원 지점 이름을 바꾸면 함께 바뀐다
+    const _rn = (hasRole('admin') && !isTransportSolo(cs.station)) ? `<button type="button" class="touch-text-btn" onclick="openRenameStationModal(${idx})" style="background:none;border:1px solid #C0CED1;border-radius:999px;color:#565A5B;font-size:11px;font-weight:500;padding:2px 10px;margin-right:6px;cursor:pointer;white-space:nowrap;">이름 변경</button>` : '';
+    html += `<td style="text-align:center;white-space:nowrap;">${_rn}<button onclick="deleteCustomStation(${idx})" style="background:none;border:none;color:#D20015;cursor:pointer;font-size:16px;padding:2px 6px;" title="삭제">&times;</button></td>`;
     html += `</tr>`;
   });
   html += '</tbody></table>';
   container.innerHTML = html;
+}
+
+// ── v19.50.5: 추가 등록한 심사 대상 이름 변경 ───────────────────────────────
+let _renameStationOld = null;
+const _RENAME_BAD = /[.#$\/\[\]<>"'`\\]/;
+function _renameSafe(s) { return String(s).replace(/[.#$/\[\]]/g, '_'); }
+// 이 이름(과 운송 분리심사 짝)으로 저장된 자료 건수 — 안내용(내 화면 기준)
+function _renameCounts(oldName) {
+  const names = [oldName, transportSoloName(oldName)];
+  const yk = obj => Object.keys(obj || {}).filter(k => { const m = /^(\d{4})_(.*)$/.exec(k); return m && names.includes(m[2]); }).length;
+  return {
+    records: allData.filter(d => names.includes(d.station)).length,
+    schedule: scheduleData.filter(s => names.includes(s.station)).length,
+    car: new Set([...Object.keys(SafeStorage.get(CAR_STORAGE_KEY, {})), ...Object.keys(SafeStorage.get(CARITEMS_STORAGE_KEY, {}))]
+      .filter(k => { const m = /^(\d{4})_(.*)$/.exec(k); return m && names.includes(m[2]); })).size,
+    memos: Object.entries(SafeStorage.get(MEMO_STORAGE_KEY, {})).filter(([k]) => { const m = /^(\d{4})_(.*)$/.exec(k); return m && names.includes(m[2]); })
+      .reduce((n, [, byId]) => n + Object.keys(byId || {}).length, 0),
+    report: yk(loadReportMetaAll()),
+    solo: customStations.some(c => c.station === transportSoloName(oldName)) || scheduleData.some(s => s.station === transportSoloName(oldName)) || allData.some(d => d.station === transportSoloName(oldName))
+  };
+}
+function _renameNameError(newName, oldName) {
+  if (!newName) return '새 이름을 입력해주세요.';
+  if (newName === oldName) return '현재 이름과 같습니다.';
+  if (newName.length > 40) return '이름은 40자 이내로 입력해주세요.';
+  if (_RENAME_BAD.test(newName)) return '이름에 . # $ / [ ] < > " \' ` \\ 문자는 사용할 수 없습니다.';
+  if (isTransportSolo(newName)) return "'(운송 단독 심사)'로 끝나는 이름은 사용할 수 없습니다.";
+  const used = n => DIVISIONS[n] || Object.values(REGIONS).some(r => r.stations.includes(n)) || customStations.some(c => c.station === n)
+    || allData.some(d => d.station === n) || scheduleData.some(s => s.station === n);
+  if (used(newName) || used(transportSoloName(newName))) return `'${newName}' 이름은 이미 사용 중입니다.`;
+  return '';
+}
+function openRenameStationModal(idx) {
+  if (!requireRole('admin')) return;
+  const cs = customStations[idx];
+  if (!cs || isTransportSolo(cs.station)) return;
+  _renameStationOld = cs.station;
+  const c = _renameCounts(cs.station);
+  const rows = [['점검표', c.records], ['심사 일정', c.schedule], ['CAR(개선조치요구서) 묶음', c.car], ['결과보고 입력', c.report], ['메모·체크리스트', c.memos]]
+    .filter(r => r[1] > 0).map(r => `<li>${r[0]} ${r[1]}건</li>`).join('');
+  document.getElementById('handlerModalTitle').textContent = '심사 대상 이름 변경';
+  document.getElementById('handlerModalBody').innerHTML =
+    `<div style="font-size:13px;color:#6E7273;margin-bottom:4px;">현재 이름</div>`
+    + `<div style="font-size:15px;font-weight:600;color:#303A3C;margin-bottom:14px;">${_esc(cs.station)}</div>`
+    + `<label class="apple-label" for="renameStationNew">새 이름</label>`
+    + `<input type="text" id="renameStationNew" class="apple-input" maxlength="40" value="${_esc(cs.station)}" onkeydown="if(event.key==='Enter')renameCustomStation()">`
+    + `<div style="font-size:12px;color:#6E7273;margin:14px 0 6px;line-height:1.6;">이 이름으로 저장된 자료가 모두 새 이름으로 옮겨집니다. 점수·비고·CAR 내용은 바뀌지 않습니다.${c.solo ? '<br>운송본부 분리심사 대상도 함께 바뀝니다.' : ''}</div>`
+    + (rows ? `<ul style="font-size:13px;color:#303A3C;margin:0 0 6px 18px;list-style:disc;line-height:1.7;">${rows}</ul>` : `<div style="font-size:13px;color:#303A3C;margin-bottom:6px;">저장된 자료가 없습니다. 이름만 바뀝니다.</div>`)
+    + `<div style="font-size:12px;color:#9EA2A1;margin-bottom:16px;">다른 사람이 이 대상의 점검표를 작성 중이라면 저장을 마친 뒤 변경해주세요.</div>`
+    + `<div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" onclick="closeHandlerModal()" class="pill-btn pill-btn-outline">취소</button>`
+    + `<button type="button" id="renameStationBtn" onclick="renameCustomStation()" class="pill-btn pill-btn-primary">이름 변경</button></div>`;
+  document.getElementById('handlerModalOverlay').classList.add('active');
+  setTimeout(() => { const el = document.getElementById('renameStationNew'); if (el) { el.focus(); el.select(); } }, 50);
+}
+function _renameLocalCacheKeys(storageKey, pairs) {
+  const all = SafeStorage.get(storageKey, {});
+  let changed = false;
+  Object.keys(all).forEach(k => {
+    const m = /^(\d{4})_(.*)$/.exec(k);
+    const hit = m && pairs.find(([o]) => o === m[2]);
+    if (hit) { all[m[1] + '_' + hit[1]] = all[k]; delete all[k]; changed = true; }
+  });
+  if (changed) SafeStorage.set(storageKey, all);
+}
+async function renameCustomStation() {
+  if (!requireRole('admin')) return;
+  const oldName = _renameStationOld;
+  const input = document.getElementById('renameStationNew');
+  if (!oldName || !input) return;
+  const newName = input.value.trim().replace(/\s+/g, ' ');
+  const err = _renameNameError(newName, oldName);
+  if (err) { showToast(err, 'warning'); return; }
+  if (!firebaseDb || !firebaseConnected || !_fbFirstSync.assessments || !_fbFirstSync.schedule || !_fbFirstSync.customStations) {
+    showToast('서버에 연결된 상태에서만 변경할 수 있습니다.', 'error'); return;
+  }
+  if (!confirm(`"${oldName}" → "${newName}"\n\n이 대상의 점검표·일정·CAR·메모가 모두 새 이름으로 옮겨집니다.\n진행하시겠습니까?`)) return;
+  const btn = document.getElementById('renameStationBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '변경 중...'; }
+  const pairs = [[oldName, newName], [transportSoloName(oldName), transportSoloName(newName)]];
+  const to = new Map(pairs);
+  try {
+    // 서버의 최신 값을 기준으로 옮긴다 — 내 화면이 낡았어도 다른 사람의 저장분을 되돌리지 않는다
+    const paths = ['assessments', 'schedule', 'customStations', 'car', 'carItems', 'reportMeta', 'lockedTargets'];
+    const snaps = await Promise.all(paths.map(x => dbRef(x).once('value')));
+    const S = {}; paths.forEach((x, i) => { S[x] = snaps[i].val() || {}; });
+    const H = await dbRef('handlers').once('value').then(s => s.val() || {}).catch(() => null);
+    const M = await dbRef('memos').once('value').then(s => s.val() || {}).catch(() => ({}));
+    const updates = {};
+    const put = (path, val) => {
+      if (updates[path] !== undefined && updates[path] !== null) throw new Error('옮길 자리에 이미 자료가 있습니다: ' + path);
+      updates[path] = val;
+    };
+
+    const csHits = Object.entries(S.customStations).filter(([, v]) => v && to.has(v.station));
+    if (!csHits.some(([, v]) => v.station === oldName)) throw new Error('서버에서 이 심사 대상을 찾지 못했습니다. 새로고침 후 다시 시도해주세요.');
+    if (Object.values(S.customStations).some(v => v && [...to.values()].includes(v.station))) throw new Error(`'${newName}' 이름은 이미 사용 중입니다.`);
+    csHits.forEach(([k, v]) => { updates['customStations/' + k] = null; });
+    csHits.forEach(([, v]) => put('customStations/' + _renameSafe(to.get(v.station)), Object.assign({}, v, { station: to.get(v.station) })));
+
+    const recs = Object.entries(S.assessments);
+    if (recs.some(([, v]) => v && [...to.values()].includes(v.station))) throw new Error(`'${newName}' 이름으로 저장된 점검표가 이미 있습니다.`);
+    recs.filter(([, v]) => v && to.has(v.station)).forEach(([k, v]) => {
+      const moved = Object.assign({}, v, { station: to.get(v.station) });
+      updates['assessments/' + k] = null;
+      put('assessments/' + _assessmentKey(moved), moved);
+    });
+
+    Object.entries(S.schedule).forEach(([k, v]) => {
+      if (!v || !to.has(v.station)) return;
+      updates[`schedule/${k}/station`] = to.get(v.station);
+      if (to.has(v.displayName)) updates[`schedule/${k}/displayName`] = to.get(v.displayName);
+    });
+
+    ['car', 'carItems', 'reportMeta', 'lockedTargets'].forEach(path => {
+      Object.entries(S[path]).forEach(([k, v]) => {
+        const m = /^(\d{4})_(.*)$/.exec(k);
+        const hit = m && pairs.find(([o]) => m[2] === o || m[2] === _renameSafe(o));
+        if (!hit) return;
+        const nk = path === 'lockedTargets' ? _lockKey(m[1], hit[1]) : m[1] + '_' + hit[1];
+        if (S[path][nk] !== undefined) throw new Error(`'${newName}' 이름으로 저장된 자료가 이미 있습니다. (${path})`);
+        updates[`${path}/${k}`] = null;
+        put(`${path}/${nk}`, v);
+      });
+    });
+
+    if (H) pairs.forEach(([o, n]) => {
+      const v = H[_handlerKey(o)];
+      if (!v) return;
+      updates['handlers/' + _handlerKey(o)] = null;
+      put('handlers/' + _handlerKey(n), Object.assign({}, v, { station: n }));
+    });
+
+    await dbRef('').update(updates);
+
+    // 메모는 규칙상 작성자 본인 것만 옮길 수 있다 — 건별로 옮기고 못 옮긴 건수를 알린다
+    let memoMoved = 0, memoFailed = 0;
+    for (const [yr, bySt] of Object.entries(M)) for (const [stKey, byId] of Object.entries(bySt || {})) for (const [id, memo] of Object.entries(byId || {})) {
+      if (!memo || !to.has(memo.station)) continue;
+      const n = to.get(memo.station);
+      try {
+        await dbRef('memos/' + yr).update({ [stKey + '/' + id]: null, [_memoStationKey(n) + '/' + id]: Object.assign({}, memo, { station: n }) });
+        memoMoved++;
+      } catch (e) { memoFailed++; }
+    }
+
+    // 내 화면 정리: 옛 이름을 목록·캐시에서 빼고 서버 값을 다시 읽는다
+    pairs.forEach(([o]) => {
+      Object.keys(REGIONS).forEach(r => { REGIONS[r].stations = REGIONS[r].stations.filter(s => s !== o); if (!REGIONS[r].stations.length && !['협력사(본사)'].includes(r)) delete REGIONS[r]; });
+      delete HANDLING_COMPANIES.pax[o]; delete HANDLING_COMPANIES.ramp[o];
+    });
+    [CAR_STORAGE_KEY, CARITEMS_STORAGE_KEY, REPORTMETA_STORAGE_KEY].forEach(k => _renameLocalCacheKeys(k, pairs));
+    await loadFreshDataFromFirebase();
+    await loadHandlersFromFirebase();
+    closeHandlerModal();
+    _renameStationOld = null;
+    try { populateStationDropdown(); populateViewStationDropdown(); } catch (e) {}
+    renderCustomStationList();
+    renderHandlerList();
+    showToast(`"${oldName}" → "${newName}" 이름이 변경되었습니다.` + (memoFailed ? ` 다른 사람이 쓴 메모 ${memoFailed}건은 옮기지 못해 옛 이름에 남아 있습니다.` : ''), memoFailed ? 'warning' : 'success');
+  } catch (e) {
+    console.error('renameCustomStation failed:', e);
+    const denied = e && (e.code === 'PERMISSION_DENIED' || /permission/i.test(e.message || ''));
+    showToast(denied ? '저장 권한이 없습니다. 변경되지 않았습니다.' : ('이름 변경 실패: ' + (e.message || e)), 'error');
+    if (btn) { btn.disabled = false; btn.textContent = '이름 변경'; }
+  }
 }
 
 function deleteCustomStation(idx) {
@@ -21699,6 +21866,7 @@ Object.assign(window, {
   switchTab, goToHome, init,
   // v19.50.5: 조업사 변경 — inline onclick 대상
   openHandlerModal, closeHandlerModal, saveHandlerFromModal, getHandler,
+  openRenameStationModal, renameCustomStation, // v19.50.5: 심사 대상 이름 변경
   // v19.44.0: 심사 결과 확정(잠금) — 상세 헤더 inline onclick에서 호출
   toggleTargetLock,
   // Input tab
