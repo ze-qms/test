@@ -606,6 +606,19 @@ select.apple-input {
 .schedule-in-progress { border-left: 3px solid #F59E0B; }
 .schedule-upcoming { border-left: 3px solid #9EA2A1; }
 
+/* v19.50.6: 개선조치요구서 편집 버튼 — 아이콘과 글자를 한 줄로 */
+#sdCarEditBtn { display:inline-flex; align-items:center; white-space:nowrap; }
+/* v19.50.6: 모바일 — 점검표 작성 하단 바(숫자 한 줄 + 버튼 한 줄), 하위 메뉴 줄바꿈 */
+@media (max-width: 768px) {
+  #inputBottomBar .ibb-row { flex-direction:column; align-items:stretch; gap:6px; padding-top:8px; padding-bottom:10px; }
+  #inputBottomBar .ibb-stats { justify-content:space-between; gap:4px 10px; flex-wrap:wrap; }
+  #inputBottomBar .ibb-stats > div { white-space:nowrap; }
+  #inputBottomBar .ibb-btns { justify-content:flex-end; }
+  #statsSubTabBar, #analysisSubTabBar, #qiSubTabBar { flex-wrap:wrap !important; overflow-x:visible !important; }
+  /* 일정 표: 좁은 화면에서는 '상세' 글자를 빼고 › 만 (줄바꿈으로 표가 길어지지 않게) */
+  #tab5 .sd-lbl { display:none; }
+}
+
 /* Analysis Modal */
 .analysis-modal-overlay {
   display: none;
@@ -1047,8 +1060,8 @@ select.apple-input {
           <div id="bottomProgressFill" style="background:linear-gradient(135deg,#D20015,#a4000e);height:100%;border-radius:4px;width:0%;transition:width 0.3s ease;"></div>
         </div>
       </div>
-      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-5 text-sm">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between ibb-row">
+        <div class="flex items-center gap-5 text-sm ibb-stats">
           <div>
             <span id="bottomLabel1" style="color:#9EA2A1;font-size:12px;">총점</span>
             <span id="totalScoreDisplay" class="font-semibold text-lg ml-1" style="color:#1a1c1d;">0</span>
@@ -1067,7 +1080,7 @@ select.apple-input {
             <span id="bottomProgressText" style="color:#a4000e;font-weight:600;font-size:13px;margin-left:2px;">0/0</span>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 ibb-btns">
           <button onclick="clearChecklistInput()" class="pill-btn pill-btn-outline" style="font-weight:600;padding:10px 18px;">내용 초기화</button>
           <button onclick="saveAssessment()" class="pill-btn pill-btn-primary" style="font-weight:600;padding:10px 28px;">저장</button>
         </div>
@@ -1663,7 +1676,7 @@ select.apple-input {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">플랫폼 버전</span>
-          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.50.5</span>
+          <span style="font-weight:700;color:#1a1c1d;" id="sysVersion">v19.50.6</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(192,206,209,0.2);">
           <span style="color:#566062;">환경</span>
@@ -1732,7 +1745,7 @@ select.apple-input {
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
           <h3 style="font-size:15px;font-weight:600;color:#303A3C;margin:0;">개선조치요구서 현황</h3>
           <button id="sdCarEditBtn" onclick="toggleCarEdit()" style="background:none;border:none;cursor:pointer;padding:10px 12px;border-radius:8px;color:#9EA2A1;font-size:16px;transition:all 0.15s;" onmouseover="this.style.background='rgba(210,0,21,0.08)';this.style.color='#D20015'" onmouseout="this.style.background='none';this.style.color='#9EA2A1'" title="편집">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span style="font-size:12px;font-weight:500;margin-left:4px;">편집</span>
           </button>
         </div>
         <!-- 차트 뷰 -->
@@ -1844,7 +1857,7 @@ select.apple-input {
 // CONFIG
 // ============================================================================
 const CONFIG = {
-  version: '19.50.5',
+  version: '19.50.6',
   storage: {
     data: 'eastar_maturity_data',
     auditors: 'eastar_auditors',
@@ -5682,6 +5695,8 @@ function renderTypeStatusCards() {
     // 협력사(본사) 구분 지점에 외주협력업체 점검표 추가
     const stationRegion = getRegionForStation(selectedStation);
     if (stationRegion === '협력사(본사)') {
+      // v19.50.6: 외주협력업체는 기록이 없는 지점용 점검표 카드를 표시하지 않는다 (기록이 있으면 그대로 표시)
+      types = types.filter(t => !!findRecord(selectedYear, selectedStation, t.key));
       OUTSOURCING_TYPES.forEach(key => {
         types.push({ key, label: CHECKLIST_REGISTRY[key].name });
       });
@@ -11625,7 +11640,7 @@ function renderSchedule() {
         const tb = (i === 0) ? topBorder : '';
         html += `<tr style="cursor:pointer;${rowBg}" onclick="setSchedulePhase(2,'${item.id}')">`;
         if (i === 0) html += `<td data-label="월" style="${monthCellStyle}" rowspan="${items.length}">${m}월</td>`;
-        const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" style="cursor:pointer;color:#C0CED1;font-size:12px;vertical-align:middle;display:inline-block;padding:10px;margin:-10px;" title="상세 보기">&#9654;</span>`; // v19.37.1: 외주 제외 가드 제거 (외주 상세 페이지 신설)
+        const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" style="cursor:pointer;color:#D20015;font-size:12px;font-weight:500;white-space:nowrap;vertical-align:middle;display:inline-block;padding:10px 8px;margin:-10px 0 -10px 2px;" title="상세 보기"><span class="sd-lbl">상세 </span>›</span>`; // v19.37.1: 외주 제외 가드 제거 (외주 상세 페이지 신설)
         html += `<td data-label="대상" style="${tb}font-weight:500;${nameColor}">${dotHtml}${schedName(item)}${sdIcon}${auditOrgBadge(item.year, item.station, 'margin-left:10px;')}${priorityBadge(item, 'margin-left:6px;')}</td>`;
         html += `<td data-label="심사원" style="${tb}font-size:12px;color:#565A5B;">${item.auditors || '-'}</td>`;
         html += `<td data-label="심사 기간" style="${tb}text-align:center;font-size:12px;">${dateStr}</td>`;
@@ -11653,7 +11668,7 @@ function renderSchedule() {
       const tb = (i === 0) ? tbdBorder : '';
       html += `<tr style="cursor:pointer;" onclick="setSchedulePhase(2,'${item.id}')">`;
       if (i === 0) html += `<td data-label="월" style="${tbdCellStyle}" rowspan="${tbdItems.length}">미정</td>`;
-      const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" style="cursor:pointer;color:#C0CED1;font-size:12px;vertical-align:middle;display:inline-block;padding:10px;margin:-10px;" title="상세 보기">&#9654;</span>`; // v19.37.1: 외주 제외 가드 제거
+      const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" style="cursor:pointer;color:#D20015;font-size:12px;font-weight:500;white-space:nowrap;vertical-align:middle;display:inline-block;padding:10px 8px;margin:-10px 0 -10px 2px;" title="상세 보기"><span class="sd-lbl">상세 </span>›</span>`; // v19.37.1: 외주 제외 가드 제거
       html += `<td data-label="대상" style="${tb}font-weight:500;${nameColor}">${dotHtml}${schedName(item)}${sdIcon}${auditOrgBadge(item.year, item.station, 'margin-left:10px;')}${priorityBadge(item, 'margin-left:6px;')}</td>`;
       html += `<td data-label="심사원" style="${tb}font-size:12px;color:#565A5B;">${item.auditors || '-'}</td>`;
       html += `<td data-label="심사 기간" style="${tb}text-align:center;font-size:12px;">${dateStr}</td>`;
