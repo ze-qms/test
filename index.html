@@ -1492,6 +1492,15 @@ select.apple-input {
       <div id="mgmt_customStation" class="hidden" style="margin-top:16px;">
         <p style="font-size:12px;color:#9EA2A1;margin-bottom:12px;">일정 추가 시 신규 등록한 심사 대상 목록입니다. 삭제하면 드롭다운에서도 제거됩니다.</p>
         <div id="customStationList"></div>
+        <!-- v19.50.5: 기본 지점 이름 변경 -->
+        <div id="builtinRenameBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid rgba(192,206,209,0.4);">
+          <div style="font-size:13px;font-weight:600;color:#303A3C;margin-bottom:4px;">기본 지점 이름 변경</div>
+          <p style="font-size:12px;color:#9EA2A1;margin-bottom:10px;">처음부터 목록에 있던 지점의 이름을 바꿉니다. 저장된 점검표·일정·CAR는 그대로 새 이름에 이어집니다.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="builtinRenameSelect" class="apple-input" style="width:auto;min-width:180px;"></select>
+            <button type="button" class="pill-btn pill-btn-outline" onclick="openRenameBuiltinStation()">이름 변경</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -4692,6 +4701,20 @@ function mergeCustomStations() {
       REGIONS[region] = { type: region, stations: [] };
     }
     const list = REGIONS[region].stations;
+    // v19.50.5: 기본 지점의 이름을 바꾼 항목 — 목록의 원래 이름 자리에 새 이름을 넣고 조업사·심사 주기도 이어받는다
+    if (cs.renamedFrom && cs.renamedFrom !== cs.station) {
+      const from = cs.renamedFrom;
+      Object.values(REGIONS).forEach(r => {
+        const i = r.stations.indexOf(from);
+        if (i < 0) return;
+        if (r.stations.includes(cs.station)) r.stations.splice(i, 1); else r.stations[i] = cs.station;
+      });
+      ['pax', 'ramp'].forEach(t => {
+        if (HANDLING_COMPANIES[t][from] && !HANDLING_COMPANIES[t][cs.station]) HANDLING_COMPANIES[t][cs.station] = HANDLING_COMPANIES[t][from];
+        delete HANDLING_COMPANIES[t][from];
+      });
+      if (STATION_AUDIT_CYCLES[from]) { if (!STATION_AUDIT_CYCLES[cs.station]) STATION_AUDIT_CYCLES[cs.station] = STATION_AUDIT_CYCLES[from]; delete STATION_AUDIT_CYCLES[from]; }
+    }
     if (!list.includes(cs.station)) {
       const bi = isTransportSolo(cs.station) ? list.indexOf(baseStationName(cs.station)) : -1;
       if (bi >= 0) list.splice(bi + 1, 0, cs.station); else list.push(cs.station);
@@ -12944,7 +12967,7 @@ function renderCustomStationList() {
   customStations.forEach((cs, idx) => {
     const catDisplay = categoryLabel[_customRegion(cs)] || _customRegion(cs) || '-'; // v19.50.4
     html += `<tr>`;
-    html += `<td style="font-weight:600;">${cs.station}</td>`;
+    html += `<td style="font-weight:600;">${cs.station}${cs.renamedFrom ? `<div style="font-size:11px;font-weight:400;color:#9EA2A1;">원래 이름: ${_esc(cs.renamedFrom)}</div>` : ''}</td>`;
     html += `<td><span class="badge-pill" style="background:rgba(158,162,161,0.15);color:#565A5B;font-size:11px;">${catDisplay}</span></td>`;
     html += `<td style="font-size:12px;color:#565A5B;">${cs.paxCompany || '-'}</td>`;
     html += `<td style="font-size:12px;color:#565A5B;">${cs.rampCompany || '-'}</td>`;
@@ -12987,9 +13010,31 @@ function _renameNameError(newName, oldName) {
   if (used(newName) || used(transportSoloName(newName))) return `'${newName}' 이름은 이미 사용 중입니다.`;
   return '';
 }
-function openRenameStationModal(idx) {
+// 기본 지점(코드에 있는 지점) 중 아직 이름을 바꾸지 않은 것 — 외주·운송 분리심사·추가 등록 대상 제외
+function _builtinStations() {
+  const out = [];
+  Object.entries(REGIONS).forEach(([region, r]) => {
+    if (region === '협력사(본사)') return;
+    r.stations.forEach(s => { if (!isTransportSolo(s) && !customStations.some(c => c.station === s)) out.push(s); });
+  });
+  return out;
+}
+function renderBuiltinRenameBox() {
+  const box = document.getElementById('builtinRenameBox'), sel = document.getElementById('builtinRenameSelect');
+  if (!box || !sel) return;
+  box.style.display = hasRole('admin') ? '' : 'none';
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">지점 선택</option>' + _builtinStations().map(s => `<option value="${_esc(s)}">${_esc(s)}</option>`).join('');
+  if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+function openRenameBuiltinStation() {
+  const sel = document.getElementById('builtinRenameSelect');
+  if (!sel || !sel.value) { showToast('이름을 바꿀 지점을 선택해주세요.', 'warning'); return; }
+  openRenameStationModal(-1, sel.value);
+}
+function openRenameStationModal(idx, builtinName) {
   if (!requireRole('admin')) return;
-  const cs = customStations[idx];
+  const cs = builtinName ? (_builtinStations().includes(builtinName) ? { station: builtinName } : null) : customStations[idx];
   if (!cs || isTransportSolo(cs.station)) return;
   _renameStationOld = cs.station;
   const c = _renameCounts(cs.station);
@@ -13025,7 +13070,8 @@ async function renameCustomStation() {
   const input = document.getElementById('renameStationNew');
   if (!oldName || !input) return;
   const newName = input.value.trim().replace(/\s+/g, ' ');
-  const err = _renameNameError(newName, oldName);
+  const _curCs = customStations.find(c => c.station === oldName);
+  const err = (_curCs && _curCs.renamedFrom === newName) ? '' : _renameNameError(newName, oldName);
   if (err) { showToast(err, 'warning'); return; }
   if (!firebaseDb || !firebaseConnected || !_fbFirstSync.assessments || !_fbFirstSync.schedule || !_fbFirstSync.customStations) {
     showToast('서버에 연결된 상태에서만 변경할 수 있습니다.', 'error'); return;
@@ -13049,10 +13095,21 @@ async function renameCustomStation() {
     };
 
     const csHits = Object.entries(S.customStations).filter(([, v]) => v && to.has(v.station));
-    if (!csHits.some(([, v]) => v.station === oldName)) throw new Error('서버에서 이 심사 대상을 찾지 못했습니다. 새로고침 후 다시 시도해주세요.');
+    const baseHit = csHits.find(([, v]) => v.station === oldName);
+    const isBuiltin = !baseHit && _builtinStations().includes(oldName);
+    if (!baseHit && !isBuiltin) throw new Error('서버에서 이 심사 대상을 찾지 못했습니다. 새로고침 후 다시 시도해주세요.');
     if (Object.values(S.customStations).some(v => v && [...to.values()].includes(v.station))) throw new Error(`'${newName}' 이름은 이미 사용 중입니다.`);
     csHits.forEach(([k, v]) => { updates['customStations/' + k] = null; });
-    csHits.forEach(([, v]) => put('customStations/' + _renameSafe(to.get(v.station)), Object.assign({}, v, { station: to.get(v.station) })));
+    csHits.forEach(([, v]) => {
+      const n = to.get(v.station);
+      if (v.renamedFrom && v.renamedFrom === n) return; // 기본 지점을 원래 이름으로 되돌림 → 항목 자체를 없앤다
+      put('customStations/' + _renameSafe(n), Object.assign({}, v, { station: n }));
+    });
+    // 기본 지점은 등록 항목이 없다 → 원래 이름을 기억하는 항목을 새로 만든다 (mergeCustomStations가 목록에 반영)
+    if (isBuiltin) put('customStations/' + _renameSafe(newName), {
+      station: newName, region: getRegionForStation(oldName), paxCompany: getHandler('pax', oldName) || '', rampCompany: getHandler('ramp', oldName) || '', renamedFrom: oldName
+    });
+    const revertTo = baseHit && baseHit[1].renamedFrom === newName ? newName : null;
 
     const recs = Object.entries(S.assessments);
     if (recs.some(([, v]) => v && [...to.values()].includes(v.station))) throw new Error(`'${newName}' 이름으로 저장된 점검표가 이미 있습니다.`);
@@ -13101,17 +13158,26 @@ async function renameCustomStation() {
     }
 
     // 내 화면 정리: 옛 이름을 목록·캐시에서 빼고 서버 값을 다시 읽는다
-    pairs.forEach(([o]) => {
+    pairs.forEach(([o, n]) => {
+      if ((isBuiltin || revertTo) && o === oldName) { // 기본 지점: 같은 자리에서 이름만 바꾼다
+        Object.values(REGIONS).forEach(r => { const i = r.stations.indexOf(o); if (i >= 0) r.stations[i] = n; });
+        ['pax', 'ramp'].forEach(t => { if (HANDLING_COMPANIES[t][o]) { HANDLING_COMPANIES[t][n] = HANDLING_COMPANIES[t][o]; delete HANDLING_COMPANIES[t][o]; } });
+        if (STATION_AUDIT_CYCLES[o]) { STATION_AUDIT_CYCLES[n] = STATION_AUDIT_CYCLES[o]; delete STATION_AUDIT_CYCLES[o]; }
+        return;
+      }
       Object.keys(REGIONS).forEach(r => { REGIONS[r].stations = REGIONS[r].stations.filter(s => s !== o); if (!REGIONS[r].stations.length && !['협력사(본사)'].includes(r)) delete REGIONS[r]; });
       delete HANDLING_COMPANIES.pax[o]; delete HANDLING_COMPANIES.ramp[o];
     });
+    if (revertTo) customStations = customStations.filter(c => c.station !== oldName); // 서버에 다른 등록 대상이 없으면 다시 읽어도 목록이 갱신되지 않으므로
     [CAR_STORAGE_KEY, CARITEMS_STORAGE_KEY, REPORTMETA_STORAGE_KEY].forEach(k => _renameLocalCacheKeys(k, pairs));
     await loadFreshDataFromFirebase();
     await loadHandlersFromFirebase();
     closeHandlerModal();
     _renameStationOld = null;
     try { populateStationDropdown(); populateViewStationDropdown(); } catch (e) {}
+    SafeStorage.set(CUSTOM_STATIONS_KEY, customStations);
     renderCustomStationList();
+    renderBuiltinRenameBox();
     renderHandlerList();
     showToast(`"${oldName}" → "${newName}" 이름이 변경되었습니다.` + (memoFailed ? ` 다른 사람이 쓴 메모 ${memoFailed}건은 옮기지 못해 옛 이름에 남아 있습니다.` : ''), memoFailed ? 'warning' : 'success');
   } catch (e) {
@@ -13126,6 +13192,7 @@ function deleteCustomStation(idx) {
   if (!requireRole('admin')) return;
   const cs = customStations[idx];
   if (!cs) return;
+  if (cs.renamedFrom) { showToast(`기본 지점 "${cs.renamedFrom}"의 이름을 바꾼 항목이라 삭제할 수 없습니다. 원래 이름으로 되돌리려면 '이름 변경'을 사용해주세요.`, 'warning'); return; }
   if (!confirm(`"${cs.station}" 심사 대상을 삭제하시겠습니까?\n\n드롭다운 목록에서 제거됩니다.\n(기존 심사 데이터는 유지됩니다.)`)) return;
 
   // REGIONS에서도 제거
@@ -13155,6 +13222,7 @@ function renderDataManagement() {
   renderUserManagement();
   // 커스텀 심사 대상 목록
   renderCustomStationList();
+  renderBuiltinRenameBox(); // v19.50.5: 기본 지점 이름 변경
   renderHandlerList(); // v19.50.5: 조업사 관리
   // v19.23.0: CAR 영역 마스터 편집 패널 (admin 전용)
   renderCarCatPanel();
@@ -21866,7 +21934,7 @@ Object.assign(window, {
   switchTab, goToHome, init,
   // v19.50.5: 조업사 변경 — inline onclick 대상
   openHandlerModal, closeHandlerModal, saveHandlerFromModal, getHandler,
-  openRenameStationModal, renameCustomStation, // v19.50.5: 심사 대상 이름 변경
+  openRenameStationModal, renameCustomStation, openRenameBuiltinStation, // v19.50.5: 심사 대상 이름 변경
   // v19.44.0: 심사 결과 확정(잠금) — 상세 헤더 inline onclick에서 호출
   toggleTargetLock,
   // Input tab
