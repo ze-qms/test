@@ -608,6 +608,10 @@ select.apple-input {
 
 /* v19.50.6: 개선조치요구서 편집 버튼 — 아이콘과 글자를 한 줄로 */
 #sdCarEditBtn { display:inline-flex; align-items:center; white-space:nowrap; }
+/* v19.50.6: 일정 표 — 대상 칸 안에서 이름은 왼쪽, '상세 ›'는 오른쪽 끝에 세로 가운데로 맞춰 한 줄로 정렬 */
+#tab5 .sd-cell { display:flex; align-items:center; }
+#tab5 .sd-go { order:9; margin:-6px 0 -6px auto; padding:6px 4px 6px 12px; line-height:1.2; cursor:pointer; color:#565A5B; font-size:12px; font-weight:400; white-space:nowrap; }
+#tab5 .sd-go:hover { color:#D20015; }
 /* v19.50.6: 모바일 — 점검표 작성 하단 바(숫자 한 줄 + 버튼 한 줄), 하위 메뉴 줄바꿈 */
 @media (max-width: 768px) {
   #inputBottomBar .ibb-row { flex-direction:column; align-items:stretch; gap:6px; padding-top:8px; padding-bottom:10px; }
@@ -617,6 +621,8 @@ select.apple-input {
   #statsSubTabBar, #analysisSubTabBar, #qiSubTabBar { flex-wrap:wrap !important; overflow-x:visible !important; }
   /* 일정 표: 좁은 화면에서는 '상세' 글자를 빼고 › 만 (줄바꿈으로 표가 길어지지 않게) */
   #tab5 .sd-lbl { display:none; }
+  #tab5 .sd-cell { display:block; }
+  #tab5 .sd-go { margin-left:2px; padding:10px 8px; margin-top:-10px; margin-bottom:-10px; display:inline-block; vertical-align:middle; color:#D20015; }
 }
 
 /* Analysis Modal */
@@ -11640,8 +11646,8 @@ function renderSchedule() {
         const tb = (i === 0) ? topBorder : '';
         html += `<tr style="cursor:pointer;${rowBg}" onclick="setSchedulePhase(2,'${item.id}')">`;
         if (i === 0) html += `<td data-label="월" style="${monthCellStyle}" rowspan="${items.length}">${m}월</td>`;
-        const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" style="cursor:pointer;color:#D20015;font-size:12px;font-weight:500;white-space:nowrap;vertical-align:middle;display:inline-block;padding:10px 8px;margin:-10px 0 -10px 2px;" title="상세 보기"><span class="sd-lbl">상세 </span>›</span>`; // v19.37.1: 외주 제외 가드 제거 (외주 상세 페이지 신설)
-        html += `<td data-label="대상" style="${tb}font-weight:500;${nameColor}">${dotHtml}${schedName(item)}${sdIcon}${auditOrgBadge(item.year, item.station, 'margin-left:10px;')}${priorityBadge(item, 'margin-left:6px;')}</td>`;
+        const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" class="sd-go" title="상세 보기"><span class="sd-lbl">상세 </span>›</span>`; // v19.37.1: 외주 제외 가드 제거 (외주 상세 페이지 신설)
+        html += `<td data-label="대상" style="${tb}font-weight:500;${nameColor}"><div class="sd-cell">${dotHtml}${schedName(item)}${sdIcon}${auditOrgBadge(item.year, item.station, 'margin-left:10px;')}${priorityBadge(item, 'margin-left:6px;')}</div></td>`;
         html += `<td data-label="심사원" style="${tb}font-size:12px;color:#565A5B;">${item.auditors || '-'}</td>`;
         html += `<td data-label="심사 기간" style="${tb}text-align:center;font-size:12px;">${dateStr}</td>`;
         html += `<td data-label="상태" style="${tb}text-align:center;"><span class="badge-pill" style="${getScheduleStatusBadgeStyle(statusResult.status)}">${statusResult.label}</span></td>`;
@@ -11668,8 +11674,8 @@ function renderSchedule() {
       const tb = (i === 0) ? tbdBorder : '';
       html += `<tr style="cursor:pointer;" onclick="setSchedulePhase(2,'${item.id}')">`;
       if (i === 0) html += `<td data-label="월" style="${tbdCellStyle}" rowspan="${tbdItems.length}">미정</td>`;
-      const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" style="cursor:pointer;color:#D20015;font-size:12px;font-weight:500;white-space:nowrap;vertical-align:middle;display:inline-block;padding:10px 8px;margin:-10px 0 -10px 2px;" title="상세 보기"><span class="sd-lbl">상세 </span>›</span>`; // v19.37.1: 외주 제외 가드 제거
-      html += `<td data-label="대상" style="${tb}font-weight:500;${nameColor}">${dotHtml}${schedName(item)}${sdIcon}${auditOrgBadge(item.year, item.station, 'margin-left:10px;')}${priorityBadge(item, 'margin-left:6px;')}</td>`;
+      const sdIcon = ` <span onclick="event.stopPropagation();openStationDetail(${scheduleYear},'${item.station}')" class="sd-go" title="상세 보기"><span class="sd-lbl">상세 </span>›</span>`; // v19.37.1: 외주 제외 가드 제거
+      html += `<td data-label="대상" style="${tb}font-weight:500;${nameColor}"><div class="sd-cell">${dotHtml}${schedName(item)}${sdIcon}${auditOrgBadge(item.year, item.station, 'margin-left:10px;')}${priorityBadge(item, 'margin-left:6px;')}</div></td>`;
       html += `<td data-label="심사원" style="${tb}font-size:12px;color:#565A5B;">${item.auditors || '-'}</td>`;
       html += `<td data-label="심사 기간" style="${tb}text-align:center;font-size:12px;">${dateStr}</td>`;
       html += `<td data-label="상태" style="${tb}text-align:center;"><span class="badge-pill" style="${getScheduleStatusBadgeStyle(statusResult.status)}">${statusResult.label}</span></td>`;
